@@ -1,0 +1,31 @@
+{
+ "request": "REL-91133",
+ "step": "deploy",
+ "status": "Deployed",
+ "sha": "c085038532873acacf4f5fcd6f75f8db526675aa",
+ "changed": 2,
+ "deleted": [],
+ "ok": true,
+ "testLevel": "NoTestRun",
+ "deployId": "0Afg800000O3UrmCAF",
+ "testsRun": 0,
+ "tests": [],
+ "coverageWarnings": [],
+ "componentErrors": [],
+ "testFailures": [],
+ "message": "",
+ "quick": false,
+ "quickNote": "The validation ran no tests (NoTestRun), and production quick deploys only validations that ran tests, so it was deployed in full.",
+ "snapshot": {
+  "skipped": "The hub updating itself (selfUpdate) takes no snapshot."
+ },
+ "runUrl": "https://github.com/Aravindboda/release-relay-demo/actions/runs/46539927816",
+ "finishedAt": "2026-11-30T23:50:08.768Z",
+ "excluded": [],
+ "selfUpdate": true,
+ "values": {
+  "replaced": 0,
+  "files": [],
+  "hash": ""
+ }
+}
