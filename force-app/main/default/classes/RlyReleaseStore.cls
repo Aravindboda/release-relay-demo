@@ -132,6 +132,15 @@ public with sharing class RlyReleaseStore {
     }
 
     /**
+     * @description The files a release had edited before raising (Raise_Edits__c, build 65), read only where needed.
+     * @param releaseId the release
+     * @return the JSON, or null
+     */
+    public static String raiseEdits(Id releaseId) {
+        return new SystemAccess().readRaiseEdits(releaseId);
+    }
+
+    /**
      * @description A release's components.
      * @param releaseId the release
      * @return the items, by type and name
@@ -288,6 +297,16 @@ public with sharing class RlyReleaseStore {
                     Git_Connection__c, Validated_Head__c, Validated_Attempt__c, Profile_Access_Count__c, Org_Drift__c
                 FROM RLY_Release__c WHERE Id = :releaseId WITH SYSTEM_MODE];
             return rows.isEmpty() ? null : rows[0];
+        }
+
+        /**
+         * @description See RlyReleaseStore.raiseEdits.
+         * @param releaseId the release
+         * @return the JSON, or null
+         */
+        public String readRaiseEdits(Id releaseId) {
+            List<RLY_Release__c> rows = [SELECT Raise_Edits__c FROM RLY_Release__c WHERE Id = :releaseId WITH SYSTEM_MODE];
+            return rows.isEmpty() ? null : rows[0].Raise_Edits__c;
         }
 
         /**
