@@ -1,6 +1,6 @@
 <template>
     <div class="rr-ti">
-        <span class="rr-ti-label">{labelText}</span>
+        <span class="rr-ti-label"><template lwc:if={required}><abbr class="rr-ti-req" title="required">*</abbr></template>{labelText}</span>
         <div class="rr-ti-box">
             <template for:each={chips} for:item="c">
                 <span key={c.key} class="rr-ti-chip">{c.label}
@@ -10,7 +10,29 @@
             </template>
             <input class="rr-ti-input" aria-label={labelText} type="text" value={text} placeholder={hint} maxlength="200" disabled={disabled}
                 onchange={handleText} oninput={handleText} onkeydown={handleKey} onblur={add} />
+            <template lwc:if={canFind}>
+                <button type="button" class="rr-ti-btn" onmousedown={keepFocus} onclick={find} disabled={findDisabled}>{findLabel}</button>
+            </template>
+            <button type="button" class="rr-ti-btn rr-ti-btn-brand" onmousedown={keepFocus} onclick={add} disabled={addDisabled}>Add</button>
         </div>
+        <template lwc:if={findProblem}><p class="rr-ti-bad" role="alert">{findProblem}</p></template>
+        <template lwc:if={hasFound}>
+            <div class="rr-ti-found">
+                <div class="rr-ti-found-hd"><span class="rr-ti-found-title">{foundTitle}</span><button type="button" class="rr-ti-x" onclick={closeFound} aria-label="Close the tickets found">&times;</button></div>
+                <template for:each={foundProblems} for:item="fp"><p key={fp} class="rr-ti-bad rr-ti-found-row">{fp}</p></template>
+                <ul class="rr-ti-found-list" aria-label={foundTitle}>
+                    <template for:each={foundRows} for:item="t">
+                        <li key={t.key}>
+                            <button type="button" class="rr-ti-found-row rr-ti-found-btn" data-ticket={t.ticket} onclick={pickFound} disabled={t.added} aria-label={t.label}>
+                                <strong class="rr-ti-found-id">{t.ticket}</strong>
+                                <span class="rr-ti-found-text">{t.title}</span>
+                                <span class="rr-ti-found-state">{t.state}</span>
+                            </button>
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        </template>
         <template lwc:if={problem}><p class="rr-ti-bad" role="alert">{problem}</p></template>
         <p class="rr-ti-help">{help}</p>
     </div>

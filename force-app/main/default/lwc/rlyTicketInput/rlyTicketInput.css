@@ -9,3 +9,20 @@
 .rr-ti-bad { font-size: 12px; color: #8e030f; margin: 0; }
 .rr-ti-help { font-size: 12px; color: #5c5c5c; margin: 0; }
 .rr-ti-tracker { font-size: 10.5px; font-weight: 600; color: #5c5c5c; background: #fff; border-radius: 8px; padding: 0 6px; }
+/* build 66: required mark, Add and Find, and the tickets the tracker found */
+.rr-ti-req { color: #ba0517; text-decoration: none; border: 0; margin-right: 2px; }
+.rr-ti-btn { flex: none; height: 28px; padding: 0 12px; border: 1px solid #747474; border-radius: 14px; background: #fff; color: #0b5cab; font: inherit; font-size: 12px; cursor: pointer; }
+.rr-ti-btn-brand { border-color: #0176d3; background: #0176d3; color: #fff; }
+.rr-ti-btn:disabled { opacity: 0.55; cursor: default; }
+.rr-ti-btn:focus-visible, .rr-ti-found-btn:focus-visible { outline: 2px solid #0176d3; outline-offset: 2px; }
+.rr-ti-found { border: 1px solid #dddbda; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); overflow: hidden; background: #fff; }
+.rr-ti-found-hd { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; background: #fafaf9; border-bottom: 1px solid #e5e5e5; }
+.rr-ti-found-title { flex: 1; font-size: 11px; font-weight: 700; color: #5c5c5c; }
+.rr-ti-found-list { margin: 0; padding: 0; list-style: none; max-height: 240px; overflow-y: auto; }
+.rr-ti-found-row { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; font-size: 13px; }
+.rr-ti-found-btn { width: 100%; border: 0; border-top: 1px solid #f3f3f3; background: #fff; text-align: left; font: inherit; cursor: pointer; }
+.rr-ti-found-btn:hover { background: #eef4ff; }
+.rr-ti-found-btn:disabled { color: #5c5c5c; cursor: default; background: #fafaf9; }
+.rr-ti-found-id { flex: none; width: 96px; }
+.rr-ti-found-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-ti-found-state { flex: none; font-size: 12px; color: #5c5c5c; }

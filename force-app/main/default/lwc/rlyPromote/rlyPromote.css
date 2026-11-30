@@ -23,7 +23,7 @@
 
 /* one block per stage: list | bundle, then the bar */
 .rr-stage { display: flex; flex-direction: column; gap: 12px; }
-.rr-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 12px; align-items: start; }
+.rr-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr); gap: 12px; align-items: start; } /* build 66: 75 / 25 */
 @media (max-width: 900px) { .rr-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* table (board: th #F3F3F3, selected rows #F2F7FE, hotfix rows #FFF7F5) */

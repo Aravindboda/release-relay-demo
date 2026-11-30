@@ -12,8 +12,23 @@
 .rr-grow { flex: 1; }
 
 /* left navigation + content; one column on narrow screens */
-.rr-lay { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.rr-lay { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 12px; align-items: stretch; }
 @media (max-width: 768px) { .rr-lay { grid-template-columns: minmax(0, 1fr); } }
+/* build 66: Find a topic, and on a wide screen the page is the window's height with the two sides scrolling apart */
+.rr-nav-search { padding: 4px 12px 8px; border-bottom: 1px solid var(--rr-line); }
+.rr-nav-label { display: block; }
+.rr-nav-snip { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--rr-muted); line-height: 1.35; }
+.rr-nav mark { background: #fce38a; color: inherit; padding: 0 1px; border-radius: 2px; }
+.rr-nav-none { margin: 0; padding: 12px 16px; font-size: 12px; color: var(--rr-muted); }
+.rr-nav-clear { border: 0; background: none; padding: 0; font: inherit; color: #0b5cab; text-decoration: underline; cursor: pointer; }
+@media (min-width: 769px) {
+    .rr-page { overflow: hidden; }
+    .rr-page > * { flex: none; }
+    .rr-page > .rr-lay { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    .rr-nav { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
+    .rr-nav-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 8px; }
+    .rr-main { min-height: 0; overflow-y: auto; }
+}
 .rr-nav { padding: 8px 0; min-width: 0; }
 .rr-grp { margin: 0; padding: 14px 16px 8px; border-left: 3px solid transparent; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #747474; }
 .rr-nav-list { list-style: none; margin: 0; padding: 0; }
