@@ -148,6 +148,7 @@
 .rr-vt-bad { background: #ba0517; }
 .rr-vt-wait { background: #dd7a01; }
 .rr-vt-info { background: #0176d3; }
+/* Build 64: History is newest first, so each step points up to the one after it (the older one sits below). */
 .rr-vt-arrow {
     position: absolute; left: 4px; bottom: 2px; width: 16px; height: 16px; z-index: 1; display: inline-flex; align-items: center; justify-content: center;
     background: #fff; border-radius: 50%; --slds-c-icon-color-foreground-default: #747474;

@@ -53,6 +53,10 @@ const CHECKING = { label: 'Checking…', cls: 'rr-pill rr-pill-wait' };
 const TOO_LARGE_CHIP = { label: 'Too large', cls: 'rr-pill rr-pill-wait' };
 const FLOW_STATUS = { Active: 'Active', Draft: 'Draft', InvalidDraft: 'Invalid draft', Obsolete: 'Obsolete' };
 const FLOW_CLS = { Active: 'rr-pill rr-pill-info', Draft: 'rr-pill rr-pill-wait', InvalidDraft: 'rr-pill rr-pill-bad', Obsolete: 'rr-pill rr-pill-none' };
+/** Build 65: files that can be edited before raising (text the hub can carry), and the most characters one may hold. */
+const EDITABLE_ENDINGS = ['.cls', '.trigger', '.page', '.component', '.js', '.html', '.css', '.cmp', '.app', '.evt', '.intf', '.design',
+    '.auradoc', '.tokens', '.xml', '.svg', '.json', '.txt'];
+const EDIT_MAX = 100000;
 /** A part that fails with one of these is split into single components and tried again. */
 const SPLIT_ON = /too large|heap|limit|timed? ?out|time limit/i;
 
@@ -121,6 +125,17 @@ export default class RlyCompare extends LightningElement {
     @api startKey;
     /** RlyChangesController.flowVersions results by flow name, from Review (source org). */
     @api flowInfo = {};
+    /** Build 65 (Review): the text the release brings may be edited before raising. */
+    @api editable = false;
+    /** Build 65: the edits New Release keeps, { path: content }; the dialog shows them and adds to them. */
+    @api
+    get edits() { return this._edits; }
+    set edits(value) { this._edits = { ...(value || {}) }; }
+    _edits = {};
+    /** The file being edited (its path), its draft text and why a save was refused. */
+    editingPath;
+    draft = '';
+    editError;
 
     components = [];
     parts = [];
@@ -678,6 +693,7 @@ export default class RlyCompare extends LightningElement {
     get pickOptions() { return this.components.map((c) => ({ label: c.item.name, value: c.key })); }
 
     pickComponent(event) {
+        this.editingPath = undefined;
         this.userPicked = true;
         this.selectedKey = event.currentTarget.dataset.key;
         this.pickFirstFile();
@@ -746,9 +762,75 @@ export default class RlyCompare extends LightningElement {
     get fileTooLarge() { return !!this.file && isTooLarge(this.file) && !this.pipe; }
     get diffTitle() { return this.file ? this.file.path : ''; }
     get leftText() { return (this.file && this.file.left) || ''; }
-    get rightText() { return (this.file && this.file.right) || ''; }
+    get rightText() {
+        const f = this.file;
+        if (f && this._edits[f.path] !== undefined) {
+            return this._edits[f.path]; // build 65: what the release brings now, edited before raising
+        }
+        return (f && f.right) || '';
+    }
     get leftLabel() { return this.targetName + ' (' + this.targetBranch + ' branch)'; }
-    get rightLabel() { return this.sourceName; }
+    get rightLabel() { return this.sourceName + (this.fileEdited ? ' · edited before raising' : ''); }
+
+    // ---------- edit before raising (build 65) ----------
+
+    /** The current file can be edited: on Review, a text file the release brings (not a deletion), read in full. */
+    get canEditFile() {
+        const f = this.file;
+        const c = this.selected;
+        if (!this.editable || !f || !c || c.item.deleted || !this.fileDiff || typeof f.right !== 'string' || f.status === REMOVED) {
+            return false;
+        }
+        const lower = f.path.toLowerCase();
+        return f.right.length <= EDIT_MAX && EDITABLE_ENDINGS.some((e) => lower.endsWith(e));
+    }
+    get isEditing() { return !!this.file && this.editingPath === this.file.path && this.canEditFile; }
+    get showEditBar() { return this.canEditFile && !this.isEditing; }
+    get fileEdited() { return !!this.file && this._edits[this.file.path] !== undefined; }
+    get editLabel() { return this.fileEdited ? 'Edit again' : 'Edit before raising'; }
+    get editHint() {
+        return this.fileEdited
+            ? 'The release brings your edited text, not ' + this.sourceName + '\'s. ' + this.sourceName + ' itself isn\'t changed.'
+            : 'Change what the release brings before it goes to Git, for example to settle a conflict with ' + this.targetBranch + '.';
+    }
+    get editTargetLabel() { return this.leftLabel + ' · read only'; }
+    get editSourceLabel() { return this.sourceName + ' · what the release brings · editing'; }
+    startEdit() {
+        this.draft = this.rightText;
+        this.editError = undefined;
+        this.editingPath = this.file.path;
+    }
+    handleDraft(event) {
+        this.draft = event.target.value;
+    }
+    cancelEdit() {
+        this.editingPath = undefined;
+        this.editError = undefined;
+    }
+    saveEdit() {
+        const f = this.file;
+        if (this.draft.length > EDIT_MAX) {
+            this.editError = 'Too long to edit here (' + EDIT_MAX.toLocaleString() + ' characters at most). Edit it after raising (Edit a file).';
+            return;
+        }
+        const unchanged = this.draft === (f.right || '');
+        this.setEdit(f.path, unchanged ? null : this.draft);
+        this.editingPath = undefined;
+    }
+    undoEdit() {
+        this.setEdit(this.file.path, null);
+    }
+    // Keeps the edit here (so the diff shows it) and tells New Release, which carries it with the raise.
+    setEdit(path, content) {
+        const next = { ...this._edits };
+        if (content === null) {
+            delete next[path];
+        } else {
+            next[path] = content;
+        }
+        this._edits = next;
+        this.dispatchEvent(new CustomEvent('edit', { detail: { key: this.selectedKey, path, content } }));
+    }
 
     /** The file picker: only when the component has more than one file; each file with its own status. */
     get hasPicker() { return !!this.selected && this.selected.files.length > 1; }
@@ -771,6 +853,7 @@ export default class RlyCompare extends LightningElement {
     get fileChipLabel() { return this.fileChip.label; }
     get fileChipCls() { return this.fileChip.cls; }
     pickFile(event) {
+        this.editingPath = undefined;
         this.selectedPath = event.currentTarget.dataset.path;
         this.loadPipelineFile(this.file);
     }
