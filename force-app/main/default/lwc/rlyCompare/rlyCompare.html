@@ -131,7 +131,7 @@
                                         </div>
                                         <div class="rr-edit-col">
                                             <label class="rr-edit-lab rr-edit-lab-on" for="rr-edit-area">{editSourceLabel}</label>
-                                            <textarea id="rr-edit-area" class="rr-edit-area" spellcheck="false" value={draft} oninput={handleDraft}></textarea>
+                                            <textarea id="rr-edit-area" class="rr-edit-area" spellcheck="false" data-edit-area oninput={handleDraft}></textarea>
                                         </div>
                                     </div>
                                     <template lwc:if={editError}><p class="rr-edit-err" role="alert">{editError}</p></template>
