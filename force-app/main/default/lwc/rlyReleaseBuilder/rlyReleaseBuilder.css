@@ -210,6 +210,9 @@
 .rr-files-head.rr-del { color: #8e030f; margin-top: 12px; }
 .rr-file-del { color: #8e030f; }
 .rr-file-del:hover { background: #fef1ee; }
+/* build 65: files edited before raising */
+.rr-files-head.rr-edit-head { color: #0b5cab; margin-top: 12px; }
+.rr-file-edit { border-left: 3px solid #0b5cab; padding-left: 8px; }
 
 /* Review: flows (board HubApprovalFlowsEvidence 2) */
 .rr-msg-wait { background: #fef1cd; color: #5e3600; }

@@ -106,7 +106,39 @@
                             </div>
                         </template>
                         <template lwc:elseif={showFile}>
-                            <template lwc:if={fileDiff}>
+                            <!-- build 65: edit before raising (Review only) -->
+                            <template lwc:if={showEditBar}>
+                                <div class="rr-editbar">
+                                    <template lwc:if={fileEdited}><span class="rr-pill rr-pill-info">Edited before raising</span></template>
+                                    <span class="rr-small rr-weak rr-editbar-hint">{editHint}</span>
+                                    <template lwc:if={fileEdited}><lightning-button label="Undo the edit" onclick={undoEdit}></lightning-button></template>
+                                    <lightning-button label={editLabel} onclick={startEdit}></lightning-button>
+                                </div>
+                            </template>
+                            <template lwc:if={isEditing}>
+                                <div class="rr-c-card rr-edit">
+                                    <div class="rr-c-cardh rr-edit-head">
+                                        <strong class="rr-mono">{diffTitle}</strong>
+                                        <span class="rr-edit-actions">
+                                            <lightning-button label="Discard" onclick={cancelEdit}></lightning-button>
+                                            <lightning-button variant="brand" label="Save edit" onclick={saveEdit}></lightning-button>
+                                        </span>
+                                    </div>
+                                    <div class="rr-edit-grid">
+                                        <div class="rr-edit-col">
+                                            <div class="rr-edit-lab">{editTargetLabel}</div>
+                                            <pre class="rr-edit-pre">{leftText}</pre>
+                                        </div>
+                                        <div class="rr-edit-col">
+                                            <label class="rr-edit-lab rr-edit-lab-on" for="rr-edit-area">{editSourceLabel}</label>
+                                            <textarea id="rr-edit-area" class="rr-edit-area" spellcheck="false" value={draft} oninput={handleDraft}></textarea>
+                                        </div>
+                                    </div>
+                                    <template lwc:if={editError}><p class="rr-edit-err" role="alert">{editError}</p></template>
+                                    <p class="rr-small rr-weak rr-edit-note">Only what goes to Git changes: {sourceName} itself isn't touched. The edit goes with the release when you raise it, and History records it.</p>
+                                </div>
+                            </template>
+                            <template lwc:elseif={fileDiff}>
                                 <c-rly-diff-view title={diffTitle} left-label={leftLabel} right-label={rightLabel} left={leftText} right={rightText}>
                                     <template lwc:if={hasSubheader}>
                                         <div slot="subheader">
