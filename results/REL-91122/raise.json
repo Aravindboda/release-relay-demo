@@ -1,0 +1,21 @@
+{
+ "request": "REL-91122",
+ "step": "raise",
+ "status": "Opened",
+ "mode": "hub",
+ "branch": "feature/rly-b65-sit3",
+ "target": "rly-sit-install",
+ "sha": "0bf8e6af9618bd9c4560defd3bbfb81fe068914a",
+ "pr": 310,
+ "url": "https://github.com/Aravindboda/release-relay-demo/pull/310",
+ "commits": [],
+ "conflicts": [],
+ "deleted": [],
+ "valuesTokenized": 0,
+ "appended": false,
+ "message": "",
+ "kept": [],
+ "removedOnPurpose": [],
+ "runUrl": "https://github.com/Aravindboda/release-relay-demo/actions/runs/46433321700",
+ "finishedAt": "2026-11-30T13:55:37.696Z"
+}
