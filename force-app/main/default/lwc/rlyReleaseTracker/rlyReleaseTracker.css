@@ -64,8 +64,11 @@
 .rr-card:hover { border-color: #aeaeae; }
 .rr-card-on, .rr-card-on:hover { border-color: var(--rr-blue); box-shadow: 0 0 0 1px var(--rr-blue); }
 .rr-card > span { display: flex; }
-.rr-card-top { align-items: center; gap: 8px; width: 100%; }
-.rr-no { font-size: 12px; font-weight: 700; color: var(--rr-link); }
+.rr-card-top { align-items: center; gap: 4px 8px; width: 100%; flex-wrap: wrap; }
+/* build 67.1: in the 25% list the top row wraps between pieces; the release number and the time never break */
+.rr-no { font-size: 12px; font-weight: 700; color: var(--rr-link); white-space: nowrap; }
+.rr-card-top > .rr-small { white-space: nowrap; margin-left: auto; }
+.rr-card-top .rr-pill { white-space: nowrap; }
 .rr-no-weak { color: var(--rr-muted); }
 .rr-card-title { font-size: 14px; font-weight: 600; }
 /* hotfix rows (board HubHotfixBackPromote, 2): tinted, with the reason under the title */
