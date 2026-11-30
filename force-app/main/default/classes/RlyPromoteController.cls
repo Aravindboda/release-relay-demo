@@ -60,6 +60,8 @@ public with sharing class RlyPromoteController {
         @AuraEnabled public Boolean manualOnly;
         /** @description Its components and deletions as Type:Name (the page finds overlaps with them, RlyPromoteOverlap). */
         @AuraEnabled public List<String> components = new List<String>();
+        /** @description Build 65: the tickets the release carries (work items), so the Promote search finds them. */
+        @AuraEnabled public List<String> tickets = new List<String>();
         /** @description Set when its latest rollback put this stage back the way it was before it (it stays listed and can be picked); otherwise null. */
         @AuraEnabled public RolledBack rolledBack;
     }
@@ -94,10 +96,12 @@ public with sharing class RlyPromoteController {
             Set<Id> waitingIds = new Map<Id, RLY_Release__c>(waiting).keySet();
             Map<Id, Integer> stepCounts = RlyManualStepStore.stepCounts(waitingIds);
             Map<Id, Set<String>> keys = RlyPromoteOverlap.componentsOf(waitingIds);
+            Map<Id, List<String>> tickets = ticketsOf(waitingIds);
             for (RLY_Release__c r : waiting) {
                 Ready x = toReady(r);
                 x.manualSteps = stepCounts.containsKey(r.Id) ? stepCounts.get(r.Id) : 0;
                 x.components = new List<String>(keys.get(r.Id));
+                x.tickets = tickets.containsKey(r.Id) ? tickets.get(r.Id) : new List<String>();
                 byStage.get(r.Target_Org__c).ready.add(x);
             }
             return board;
@@ -123,6 +127,24 @@ public with sharing class RlyPromoteController {
         } catch (Exception e) {
             throw RlyReleaseException.toAura(e);
         }
+    }
+
+    // Build 65: each waiting release's tickets, in ticket order (RlyWorkStore reads them).
+    private static Map<Id, List<String>> ticketsOf(Set<Id> releaseIds) {
+        Map<Id, List<String>> byRelease = new Map<Id, List<String>>();
+        if (releaseIds.isEmpty()) {
+            return byRelease;
+        }
+        for (RLY_Work_Item__c w : RlyWorkStore.forReleases(releaseIds)) {
+            if (String.isBlank(w.Ticket__c)) {
+                continue;
+            }
+            if (!byRelease.containsKey(w.Release__c)) {
+                byRelease.put(w.Release__c, new List<String>());
+            }
+            byRelease.get(w.Release__c).add(w.Ticket__c);
+        }
+        return byRelease;
     }
 
     private static Boolean canPromote() {
