@@ -1,4 +1,6 @@
-# Release Relay pipeline files: version 37
+# Release Relay pipeline files: version 39
+# Version 39 (hub build 65): no workflow change; a hub raise applies files edited on Review before raising.
+# Version 38 (hub build 64): no workflow change; deploys start --async and read their status every 20 s (D52).
 # Version 37 (hub build 63): no workflow change; GitLab merges wait for the merge request to show the approved head (D49).
 # Version 36 (hub build 62): no workflow change; results saves back off (D48), keytool's own error is shown.
 # Version 35 (hub build 60): no workflow change; the D38 check reads the target's copies in Metadata API format.

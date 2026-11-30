@@ -74,6 +74,10 @@ public with sharing class RlyProfileAccessFile {
         if (keep != null) {
             git.putFile(keep);
         }
+        RlyGitFile edits = RlyRaiseEdits.fileFor(rel, branch); // build 65: files edited on Review before raising
+        if (edits != null) {
+            git.putFile(edits);
+        }
     }
 
     /**

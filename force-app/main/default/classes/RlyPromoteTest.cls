@@ -68,6 +68,20 @@ private class RlyPromoteTest {
     }
 
     @IsTest
+    static void boardCarriesEachReleasesTicketsForTheSearch() {
+        System.runAs(RlyTestData.admin()) {
+            List<RLY_Release__c> rels = waitingInSit();
+            RlyWorkItems.attach([SELECT Id, Name FROM RLY_Release__c WHERE Id = :rels[0].Id], new List<String>{ 'DEMO-101', 'DEMO-100' });
+            Map<Id, RlyPromoteController.Ready> byId = new Map<Id, RlyPromoteController.Ready>();
+            for (RlyPromoteController.Ready x : RlyPromoteController.getPromote().stages[0].ready) {
+                byId.put(x.id, x);
+            }
+            System.assertEquals(new List<String>{ 'DEMO-100', 'DEMO-101' }, byId.get(rels[0].Id).tickets, 'Its tickets, in order');
+            System.assert(byId.get(rels[1].Id).tickets.isEmpty(), 'No tickets, an empty list');
+        }
+    }
+
+    @IsTest
     static void boardMarksReleasesRolledBackInTheStage() {
         System.runAs(RlyTestData.admin()) {
             List<RLY_Release__c> rels = waitingInSit();

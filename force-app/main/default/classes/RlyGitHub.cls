@@ -6,6 +6,9 @@
 public with sharing class RlyGitHub extends RlyGit {
 
     private static final Pattern REPO = Pattern.compile('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$');
+    /** @description Build 65: branches and pull requests are read 100 a page, at most three pages of branches. */
+    private static final Integer PAGE_SIZE = 100;
+    private static final Integer LIST_PAGES = 3;
 
     /**
      * @description The shape of a GitHub repository name.
@@ -224,6 +227,84 @@ public with sharing class RlyGitHub extends RlyGit {
         pr.url = String.valueOf(p.get('html_url'));
         pr.state = p.get('merged_at') != null ? 'merged' : String.valueOf(p.get('state'));
         return pr;
+    }
+
+    /**
+     * @description Build 65: the repository's branches (GET /branches, 100 a page, at most three pages). GitHub lists
+     * names and last commits only; describeBranches adds when and who.
+     * @param maxCount the most to list
+     * @return the branches, by name
+     */
+    public override List<BranchInfo> listBranches(Integer maxCount) {
+        List<BranchInfo> out = new List<BranchInfo>();
+        for (Integer page = 1; page <= LIST_PAGES && out.size() < maxCount; page++) {
+            HttpResponse res = send('GET', repo() + '/branches?per_page=' + PAGE_SIZE + '&page=' + page, null);
+            assertOk(res, 'Listing branches');
+            List<Object> rows = (List<Object>) parse(res);
+            for (Object o : rows) {
+                if (out.size() >= maxCount) {
+                    break;
+                }
+                Map<String, Object> m = (Map<String, Object>) o;
+                Map<String, Object> commit = m.get('commit') instanceof Map<String, Object> ? (Map<String, Object>) m.get('commit')
+                    : new Map<String, Object>();
+                BranchInfo b = new BranchInfo();
+                b.name = RlySyncParse.text(m.get('name'));
+                b.sha = RlySyncParse.text(commit.get('sha'));
+                b.url = branchUrl(b.name);
+                out.add(b);
+            }
+            if (rows.size() < PAGE_SIZE) {
+                break;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * @description Build 65: each branch's last commit time and author (GET /commits/{sha}, one call per branch).
+     * @param branches the branches, a few dozen at most
+     */
+    public override void describeBranches(List<BranchInfo> branches) {
+        for (BranchInfo b : branches) {
+            if (String.isBlank(b.sha)) {
+                continue;
+            }
+            HttpResponse res = send('GET', repo() + '/commits/' + enc(b.sha), null);
+            if (res.getStatusCode() != 200) {
+                continue; // the list still shows the branch, without when and who
+            }
+            Map<String, Object> body = (Map<String, Object>) parse(res);
+            Map<String, Object> commit = body.get('commit') instanceof Map<String, Object> ? (Map<String, Object>) body.get('commit')
+                : new Map<String, Object>();
+            Map<String, Object> who = commit.get('author') instanceof Map<String, Object> ? (Map<String, Object>) commit.get('author')
+                : new Map<String, Object>();
+            b.author = RlySyncParse.text(who.get('name'));
+            b.committedOn = RlyRunTime.toTime(who.get('date'));
+        }
+    }
+
+    /**
+     * @description Build 65: the open pull requests (GET /pulls?state=open, newest first, one page).
+     * @param maxCount the most to read (100 at most)
+     * @return the requests
+     */
+    public override List<OpenRequest> openRequests(Integer maxCount) {
+        HttpResponse res = send('GET', repo() + '/pulls?state=open&sort=updated&direction=desc&per_page=' + Math.min(maxCount, PAGE_SIZE), null);
+        assertOk(res, 'Reading pull requests');
+        List<OpenRequest> out = new List<OpenRequest>();
+        for (Object o : (List<Object>) parse(res)) {
+            Map<String, Object> m = (Map<String, Object>) o;
+            Map<String, Object> head = m.get('head') instanceof Map<String, Object> ? (Map<String, Object>) m.get('head') : new Map<String, Object>();
+            Map<String, Object> base = m.get('base') instanceof Map<String, Object> ? (Map<String, Object>) m.get('base') : new Map<String, Object>();
+            OpenRequest r = new OpenRequest();
+            r.prNumber = RlySyncParse.toInt(m.get('number'));
+            r.url = RlySyncParse.text(m.get('html_url'));
+            r.source = RlySyncParse.text(head.get('ref'));
+            r.target = RlySyncParse.text(base.get('ref'));
+            out.add(r);
+        }
+        return out;
     }
 
     /**
