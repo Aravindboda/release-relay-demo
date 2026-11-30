@@ -1,0 +1,25 @@
+{
+ "request": "REL-91126",
+ "step": "scan",
+ "status": "Passed",
+ "total": 0,
+ "blocking": 0,
+ "threshold": 2,
+ "thresholdLabel": "High",
+ "rules": "Recommended",
+ "counts": {},
+ "files": [
+  "force-app/main/default/lwc/rlyCompare/rlyCompare.html",
+  "force-app/main/default/lwc/rlyCompare/rlyCompare.js"
+ ],
+ "violations": [],
+ "message": "",
+ "gate": null,
+ "gates": {
+  "file": ".relay/gates.json",
+  "passed": true,
+  "failures": []
+ },
+ "runUrl": "https://github.com/Aravindboda/release-relay-demo/actions/runs/46444248180",
+ "finishedAt": "2026-11-30T14:56:16.142Z"
+}
