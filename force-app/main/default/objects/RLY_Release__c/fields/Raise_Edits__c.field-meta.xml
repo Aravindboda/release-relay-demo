@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Raise_Edits__c</fullName>
+    <description>Hub (build 65): files the developer edited on Review before raising, as JSON [{path, content}] (paths in source format below the source path). Committed to the release branch as .relay-inbox/REL-x-edits.json; the pipeline puts each in place of the file the developer org gave.</description>
+    <label>Raise Edits</label>
+    <length>131072</length>
+    <type>LongTextArea</type>
+    <visibleLines>3</visibleLines>
+</CustomField>

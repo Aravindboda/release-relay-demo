@@ -53,6 +53,8 @@ public with sharing class RlyRaiseService {
         public List<RlyProfileAccessRules.ProfileRows> profileAccess;
         /** @description Lines the target branch has that the developer takes out on purpose (Review, build 60). */
         public List<RlyKeepRules.KeepItem> removeOnPurpose;
+        /** @description Files edited on Review before raising (build 65): their whole new text. */
+        public List<RlyRaiseEdits.Edit> edits;
     }
 
     /**
@@ -99,6 +101,7 @@ public with sharing class RlyRaiseService {
         RlyStepFileDrafts.linkDrafts(steps, req.manualSteps); // the New Release draft files, linked to the saved steps
         RlyReleaseLog.add(rel, 'Raised', 'Raised from ' + route.source.Name + ' into ' + route.target.Name + ': ' + contentWords(rel, deletions, steps))
             .inOrg(route.source.Id).byActor(UserInfo.getUserId(), RlyReleaseLog.VIA_SALESFORCE);
+        RlyRaiseEdits.logRaise(rel, route.source.Id); // build 65: who edited which files before raising
         RlyReleaseLog.flush();
         return rel.Id;
     }
@@ -162,7 +165,8 @@ public with sharing class RlyRaiseService {
             Test_Classes__c = String.join(new List<String>(tests), ','),
             Scan_Status__c = RlyScanRule.statusFor(route.git, target),
             Validation_Status__c = String.isBlank(target.Git_Environment__c) ? 'Not configured' : 'Pending',
-            Approval_Status__c = 'Pending', Deploy_Status__c = 'Pending', Last_Synced__c = System.now());
+            Approval_Status__c = 'Pending', Deploy_Status__c = 'Pending', Last_Synced__c = System.now(),
+            Raise_Edits__c = RlyRaiseEdits.toField(RlyRaiseEdits.checked(req.edits))); // build 65: edited before raising
     }
 
     private static List<RLY_Release_Item__c> buildItems(List<Item> selected) {
