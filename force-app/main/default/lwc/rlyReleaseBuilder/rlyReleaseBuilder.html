@@ -353,6 +353,20 @@
                                     </template>
                                 </ul>
                             </template>
+                            <template lwc:if={hasRaiseEdits}>
+                                <p class="rr-files-head rr-edit-head">{raiseEditsLabel}</p>
+                                <ul class="rr-file-list" aria-label={raiseEditsLabel}>
+                                    <template for:each={raiseEditRows} for:item="e">
+                                        <li key={e.path} class="rr-file rr-file-edit">
+                                            <span class="rr-file-text">
+                                                <strong class="rr-file-name" title={e.path}>{e.name}</strong>
+                                                <span class="rr-small">{e.path} · goes to Git as edited; {sourceName} isn't changed</span>
+                                            </span>
+                                            <button type="button" class="rr-cmp-link" data-path={e.path} aria-label={e.undoLabel} onclick={undoRaiseEdit} disabled={raising}>Undo</button>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
                             <template lwc:if={canCompare}><p class="rr-files-fnote">{compareNote}</p></template>
                         </nav>
 
@@ -523,7 +537,8 @@
                 <!-- Compare before raising (board HubCompare 2–3) -->
                 <template lwc:if={compareOpen}>
                     <c-rly-compare source-org-id={orgId} source-name={sourceName} target-name={compareTargetName} target-branch={compareTargetBranch}
-                        items={compareItems} start-key={compareKey} flow-info={flowInfo} onclose={closeCompare}></c-rly-compare>
+                        items={compareItems} start-key={compareKey} flow-info={flowInfo} onclose={closeCompare}
+                        editable={canEditBeforeRaise} edits={compareEdits} onedit={handleCompareEdit}></c-rly-compare>
                 </template>
 
                 <!-- Delete from the branch (build 37.1) -->

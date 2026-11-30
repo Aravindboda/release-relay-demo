@@ -181,3 +181,10 @@
     .rr-side { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 70vh; border-radius: 8px 8px 0 0; }
     .rr-search { max-width: none; flex-basis: 100%; margin-left: 0; }
 }
+
+/* build 65: Other branches */
+.rr-other { margin-bottom: 12px; }
+.rr-other .rr-other-btn { margin-left: 8px; }
+.rr-other .rr-body { max-height: 320px; overflow: auto; }
+.rr-other a { color: var(--rr-link, #0b5cab); }
+.rr-other-err { color: #ba0517; }
