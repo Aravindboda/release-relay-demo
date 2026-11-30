@@ -84,31 +84,61 @@
 
                             <p class="rr-goes">Goes to <span class="rr-arrow-inline" aria-hidden="true">→</span> <strong>{targetText}</strong> <span class="rr-weak">{targetNote}</span></p>
 
-                            <div class="rr-filters">
-                                <div class="rr-col">
-                                    <p class="rr-label">Changed</p>
-                                    <div class="rr-segs" role="group" aria-label="Changed">
-                                        <template for:each={windowButtons} for:item="w">
-                                            <button key={w.value} type="button" class={w.cls} data-value={w.value} aria-pressed={w.pressed} onclick={handleWindow}>{w.label}</button>
-                                        </template>
+                            <!-- build 67 (board "Release Relay build 67 · package.xml"): how to pick the changes -->
+                            <template lwc:if={canPickXml}>
+                                <div class="rr-pick" role="radiogroup" aria-label="Pick changes">
+                                    <template for:each={pickCards} for:item="p">
+                                        <button key={p.value} type="button" role="radio" class={p.cls} aria-checked={p.checked} data-value={p.value} onclick={handlePick}>
+                                            <span class="rr-pick-icon"><lightning-icon icon-name={p.icon} size="small" alternative-text=""></lightning-icon></span>
+                                            <span class="rr-pick-text"><span class="rr-pick-title">{p.label}</span><span class="rr-small rr-weak">{p.hint}</span></span>
+                                            <span class="rr-pick-dot" aria-hidden="true"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:if={pickXml}>
+                                <div class="rr-xml">
+                                    <div class="rr-xml-head">
+                                        <label class="rr-label" for="rr-xml">Paste a package.xml, or upload the file</label>
+                                        <span class="rr-grow"></span>
+                                        <label class="slds-button slds-button_neutral rr-xml-upload">
+                                            <lightning-icon icon-name="utility:upload" size="x-small" alternative-text="" class="rr-xml-upload-icon"></lightning-icon>
+                                            Upload package.xml
+                                            <input type="file" accept=".xml,text/xml,application/xml" class="rr-xml-file" onchange={handleManifestFile}>
+                                        </label>
+                                    </div>
+                                    <textarea id="rr-xml" class="rr-xml-area" spellcheck="false" data-xml-area oninput={handleManifest}
+                                        placeholder="<?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?>&#10;<Package xmlns=&quot;http://soap.sforce.com/2006/04/metadata&quot;>&#10;    <types>&#10;        <members>AccountService</members>&#10;        <name>ApexClass</name>&#10;    </types>&#10;</Package>"></textarea>
+                                    <p class={manifestLineCls} aria-live="polite">{manifestLine}</p>
+                                </div>
+                            </template>
+                            <template lwc:else>
+                                <div class="rr-filters">
+                                    <div class="rr-col">
+                                        <p class="rr-label">Changed</p>
+                                        <div class="rr-segs" role="group" aria-label="Changed">
+                                            <template for:each={windowButtons} for:item="w">
+                                                <button key={w.value} type="button" class={w.cls} data-value={w.value} aria-pressed={w.pressed} onclick={handleWindow}>{w.label}</button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <template lwc:if={isSinceDate}>
+                                        <lightning-input type="date" label="Since" value={sinceDate} max={today} onchange={handleSince} class="rr-date"
+                                            message-when-range-overflow="Pick today or an earlier date."></lightning-input>
+                                    </template>
+                                    <div class="rr-col">
+                                        <p class="rr-label">Changed by</p>
+                                        <div class="rr-segs" role="group" aria-label="Changed by">
+                                            <template for:each={byButtons} for:item="b">
+                                                <button key={b.value} type="button" class={b.cls} data-value={b.value} aria-pressed={b.pressed} onclick={handleBy}>{b.label}</button>
+                                            </template>
+                                        </div>
                                     </div>
                                 </div>
-                                <template lwc:if={isSinceDate}>
-                                    <lightning-input type="date" label="Since" value={sinceDate} max={today} onchange={handleSince} class="rr-date"
-                                        message-when-range-overflow="Pick today or an earlier date."></lightning-input>
-                                </template>
-                                <div class="rr-col">
-                                    <p class="rr-label">Changed by</p>
-                                    <div class="rr-segs" role="group" aria-label="Changed by">
-                                        <template for:each={byButtons} for:item="b">
-                                            <button key={b.value} type="button" class={b.cls} data-value={b.value} aria-pressed={b.pressed} onclick={handleBy}>{b.label}</button>
-                                        </template>
-                                    </div>
-                                </div>
-                            </div>
+                            </template>
                         </div>
                         <div class="rr-card-foot">
-                            <lightning-button variant="brand" label="Next: find changes" disabled={cantScan} onclick={goSelect}></lightning-button>
+                            <lightning-button variant="brand" label={scanLabel} disabled={cantScan} onclick={goSelect}></lightning-button>
                         </div>
                     </section>
                 </template>
@@ -129,6 +159,29 @@
                     </section>
 
                     <template lwc:if={error}><div class="rr-msg rr-msg-bad" role="alert">{error}</div></template>
+
+                    <!-- build 67: what the package.xml found in the source org -->
+                    <template lwc:if={manifestShown}>
+                        <section class="rr-card rr-xml-result" aria-label="From package.xml">
+                            <div class="rr-xml-stats">
+                                <span class="rr-xml-badge"><lightning-icon icon-name="utility:file" size="x-small" alternative-text=""></lightning-icon> From package.xml</span>
+                                <span class="rr-xml-stat"><strong>{manifestEntries}</strong> in the xml</span>
+                                <span class="rr-xml-stat rr-xml-ok"><strong>{manifestFoundCount}</strong> found in {sourceName}, ticked</span>
+                                <template lwc:if={hasManifestMissing}>
+                                    <span class="rr-xml-stat rr-xml-warn"><strong>{manifestMissingCount}</strong> not in {sourceName}, left out</span>
+                                </template>
+                                <span class="rr-grow"></span>
+                                <lightning-button label="Change the xml" icon-name="utility:edit" onclick={backToSource}></lightning-button>
+                            </div>
+                            <template lwc:if={hasManifestMissing}>
+                                <ul class="rr-xml-missing" aria-label="Not in the source org">
+                                    <template for:each={manifestMissing} for:item="m">
+                                        <li key={m.key}><span class="rr-mono">{m.type} {m.name}</span><span class="rr-small rr-weak">{m.reason}</span></li>
+                                    </template>
+                                </ul>
+                            </template>
+                        </section>
+                    </template>
 
                     <section class="rr-card rr-select" aria-label="Select changes">
                         <div class="rr-card-head rr-row">

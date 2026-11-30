@@ -1608,6 +1608,7 @@ const USE_SECTIONS = [
                                     'Pick your developer org (with more than 6 there is a search by name or branch). Each org shows its branch and how changes are listed: **Fast: source tracking** or **Metadata API**.',
                                     'Under the list, **Goes to →** names the first stage and its branch.',
                                     '**Changed**: **Last 7 days** (the default), **Last 30 days**, **Any time** or **Since a date…** (pick today or an earlier date). **Changed by**: **Me** (the default) or **Anyone**.',
+                                    'Or pick **From package.xml** (build 67) instead of **Changed in** the org: paste a package.xml or press **Upload package.xml**. **Next: find these in** the org lists only the xml\'s types and keeps the components it names (`*` takes every one of a type); they come to Select ticked, and what the org hasn\'t got is listed as left out. The xml only says which components: their content still comes from the org when you raise, and **Changed** and **Changed by** don\'t apply. The page remembers your choice in this browser.',
                                     'Not finding something later? Come back here with **Any time** and **Anyone**: that lists every component in the org, including ones you didn\'t change but the release needs.',
                                     'Press **Next: find changes**. **Back** returns to the tiles.'
                                 ],
