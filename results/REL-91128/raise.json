@@ -1,0 +1,21 @@
+{
+ "request": "REL-91128",
+ "step": "raise",
+ "status": "Opened",
+ "mode": "hub",
+ "branch": "feature/rly-b66-sit",
+ "target": "rly-sit-install",
+ "sha": "51eca0eb6ab3c162f792a601753f4ec9b8df10c2",
+ "pr": 316,
+ "url": "https://github.com/Aravindboda/release-relay-demo/pull/316",
+ "commits": [],
+ "conflicts": [],
+ "deleted": [],
+ "valuesTokenized": 0,
+ "appended": false,
+ "message": "",
+ "kept": [],
+ "removedOnPurpose": [],
+ "runUrl": "https://github.com/Aravindboda/release-relay-demo/actions/runs/46498518098",
+ "finishedAt": "2026-11-30T19:44:47.517Z"
+}
