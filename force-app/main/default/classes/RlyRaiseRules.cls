@@ -28,6 +28,7 @@ public with sharing class RlyRaiseRules {
             throw new RlyReleaseException('Give the release a title (up to 200 characters).');
         }
         RlyReleaseSize.checkRaise(req);
+        RlyRaiseEdits.checked(req.edits); // build 65: files edited before raising, refused before any callout
     }
 
     private static Boolean isEmpty(List<RlyRaiseService.Item> items) {

@@ -114,6 +114,49 @@
                         </section>
                     </div>
 
+                    <!-- other branches (build 65): branches in the repository that no release is behind, read from Git on request -->
+                    <section class="rr-card rr-sec rr-other" aria-label="Other branches">
+                        <div class="rr-ct">
+                            <h2 class="rr-h">Other branches</h2>
+                            <span class="rr-c">{otherCountText}</span>
+                            <template lwc:if={otherLoaded}>
+                                <c-rly-search-box class="rr-search" label="Search other branches" placeholder="Search branch, person or request"
+                                    onsearch={handleOtherSearch}></c-rly-search-box>
+                            </template>
+                            <lightning-button class="rr-other-btn" label={otherButtonLabel} onclick={readOther} disabled={otherLoading}></lightning-button>
+                        </div>
+                        <div class="rr-body">
+                            <template lwc:if={otherLoading}><p class="rr-empty">{otherReadingText}</p></template>
+                            <template lwc:elseif={otherError}><p class="rr-empty rr-other-err" role="alert">{otherError}</p></template>
+                            <template lwc:elseif={hasOtherRows}>
+                                <table class="rr-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Branch</th>
+                                            <th scope="col">Last commit</th>
+                                            <th scope="col">By</th>
+                                            <th scope="col">{otherRequestHeader}</th>
+                                            <th scope="col">Merged</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={otherRows} for:item="o">
+                                            <tr key={o.key}>
+                                                <td class="rr-mono"><template lwc:if={o.url}><a href={o.url} target="_blank" rel="noopener">{o.name}</a></template><template lwc:else>{o.name}</template></td>
+                                                <td>{o.whenText}</td>
+                                                <td>{o.authorText}</td>
+                                                <td><template lwc:if={o.requestUrl}><a href={o.requestUrl} target="_blank" rel="noopener">{o.requestText}</a></template><template lwc:else>{o.requestText}</template></td>
+                                                <td><template lwc:if={o.isMerged}><span class="rr-badge rr-b-ok">Merged</span></template><template lwc:else>{o.mergedText}</template></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+                            <template lwc:else><p class="rr-empty">{otherEmpty}</p></template>
+                        </div>
+                        <div class="rr-foot"><span>{otherLeftOutText}</span><span>{otherReadText}</span></div>
+                    </section>
+
                     <!-- runs -->
                     <section class="rr-card rr-sec rr-runs" aria-label="Runs">
                         <div class="rr-ct">

@@ -6,6 +6,9 @@
  */
 public with sharing class RlyRunMonitorQueries {
 
+    /** @description Build 65: the most release branches read for Other branches. */
+    private static final Integer MAX_RELEASE_BRANCHES = 10000;
+
     private static final String FIELDS = 'Id, Run_Id__c, Workflow_Step__c, Mode__c, Branch__c, Target_Org__c, Status__c, '
         + 'Started__c, Finished__c, Duration_Seconds__c, Actor__c, Run_Url__c, Release__c, Release__r.Name, '
         + 'Release__r.Title__c, Release__r.Source_Org__c, Request_Id__c, Failure_Message__c, Steps__c';
@@ -93,6 +96,15 @@ public with sharing class RlyRunMonitorQueries {
         return '%/' + repo + '/actions/runs/%';
     }
 
+    /**
+     * @description Build 65: the branch of every release still in the hub (Source_Branch__c), so Other branches leaves
+     * them out.
+     * @return the branch names
+     */
+    public static Set<String> releaseBranches() {
+        return new SystemAccess().releaseBranches();
+    }
+
     private static Map<String, Object> baseBinds(String repository) {
         Map<String, Object> binds = new Map<String, Object>();
         String pattern = urlPattern(repository);
@@ -126,6 +138,19 @@ public with sharing class RlyRunMonitorQueries {
         public Integer countWhere(String condition, Map<String, Object> binds) {
             String soql = 'SELECT COUNT() FROM RLY_Pipeline_Run__c WHERE ' + condition + repoCondition(binds);
             return Database.countQueryWithBinds(soql, binds, AccessLevel.SYSTEM_MODE);
+        }
+
+        /**
+         * @description The branch names releases record.
+         * @return the names
+         */
+        public Set<String> releaseBranches() {
+            Set<String> names = new Set<String>();
+            for (RLY_Release__c r : [SELECT Source_Branch__c FROM RLY_Release__c WHERE Source_Branch__c != null
+                                     WITH SYSTEM_MODE LIMIT :MAX_RELEASE_BRANCHES]) {
+                names.add(r.Source_Branch__c);
+            }
+            return names;
         }
 
         private String repoCondition(Map<String, Object> binds) {
