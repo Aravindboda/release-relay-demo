@@ -1268,8 +1268,10 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
         }
         const content = this.manualOnly ? this.manualStepCount === 0 : this.noneSelected || this.ruleBlocked || this.bothItems.length > 0;
         return this.raising || this.hubCopy || content || !(this.title || '').trim()
-            || (this.isHotfix && !(this.hotfixReason || '').trim());
+            || (this.isHotfix && !(this.hotfixReason || '').trim()) || this.ticketsMissing;
     }
+    /** Build 66: the admin made work items required and none is on the release yet (Raise stays off, the note says why). */
+    get ticketsMissing() { return this.ticketsRequired && this.workItems.length === 0; }
     get reviewKicker() { return this.isAppend ? this.appendTitle + ' · Review' : 'New release · step 4 of 6 · Review'; }
     get reviewTitle() { return this.isAppend ? this.appendSummary + ' · the checks run again' : 'Review before raising'; }
     get showRaiseFields() { return !this.isAppend; }
@@ -1277,6 +1279,9 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
     get footText() {
         if (this.isAppend) {
             return 'Commits the changes to ' + this.appendName + '\'s branch; its ' + this.crWord + ' updates and the checks run again.';
+        }
+        if (this.ticketsMissing) {
+            return 'Add at least one work item to raise: your admin made them required.';
         }
         return this.intoText + this.keepFootText;
     }
@@ -1351,7 +1356,10 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
     handleDescription(event) { this.description = event.target.value; }
     /** The release's tickets (build 40, Work items). */
     workItems = [];
+    /** Build 66: set by the ticket input once it has read the settings. */
+    ticketsRequired = false;
     handleWorkItems(event) { this.workItems = event.detail.value; }
+    handleTicketsReady(event) { this.ticketsRequired = !!(event.detail && event.detail.required); }
 
     get testRunText() {
         if (this.manualOnly) {

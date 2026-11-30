@@ -49,6 +49,12 @@
 .rr-list { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; min-height: 80px; }
 .rr-detail { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .rr-body-wide .rr-detail { flex-basis: 100%; }
+/* build 66 (board "Release Relay build 66", 2): on a wide screen the list takes a quarter and the release three quarters */
+@media (min-width: 1024px) {
+    .rr-body { flex-wrap: nowrap; }
+    .rr-list { flex: 0 0 25%; min-width: 280px; }
+    .rr-detail { flex: 1 1 0; }
+}
 
 /* release card */
 .rr-card {

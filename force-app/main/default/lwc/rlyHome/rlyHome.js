@@ -5,10 +5,14 @@ import upcomingFreezes from '@salesforce/apex/RlyWindowController.upcomingFreeze
 import getHubStatus from '@salesforce/apex/RlyHubGuard.getHubStatus';
 import canRaise from '@salesforce/apex/RlyReleasesController.canRaise';
 import { searchTerm, matchesSearch, highlightParts } from 'c/rlyListSearch';
-import { errorText, plural, sameDay, clock, shortDate, isGated } from 'c/rlyShared';
+import { errorText, plural, sameDay, clock, shortDate, isGated, fitPageToWindow } from 'c/rlyShared';
 
 /** Under this width (board HubHome D) the page stacks and the tables collapse to two-line rows. */
 const NARROW_QUERY = '(max-width: 899px)';
+/** Build 66: on a wide screen Home is the height of the window, never less than this (a short window scrolls instead). */
+const PAGE_MIN_HEIGHT = 560;
+/** The space kept under the page (the tab's own bottom padding). */
+const PAGE_BOTTOM_GAP = 28;
 
 const TAB = {
     releases: 'RLY_My_Releases',
@@ -196,6 +200,10 @@ export default class RlyHome extends NavigationMixin(LightningElement) {
     narrow = false;
     media;
     mediaHandler;
+    /** Build 66: the list shown in the main card, 'needs' or 'activity'. */
+    homeTab = 'needs';
+    pageHeight;
+    resizeHandler;
 
     get gated() { return isGated(this.hubStatus); }
     get showPage() { return this.statusRead && !this.gated; }
@@ -205,6 +213,8 @@ export default class RlyHome extends NavigationMixin(LightningElement) {
 
     connectedCallback() {
         this.watchWidth();
+        this.resizeHandler = () => this.fitToWindow();
+        window.addEventListener('resize', this.resizeHandler);
         this.readHubStatus();
     }
 
@@ -212,6 +222,49 @@ export default class RlyHome extends NavigationMixin(LightningElement) {
         if (this.media && this.mediaHandler) {
             this.media.removeEventListener('change', this.mediaHandler);
         }
+        window.removeEventListener('resize', this.resizeHandler);
+    }
+
+    renderedCallback() {
+        this.fitToWindow();
+    }
+
+    /**
+     * Build 66: on a wide screen the page runs from its top edge to the bottom of the window, whatever the screen, and
+     * only the list in the main card scrolls. Narrow screens stack and scroll as before.
+     */
+    fitToWindow() {
+        const page = this.template.querySelector('.rr-page');
+        if (!page) {
+            return;
+        }
+        if (this.narrow) {
+            page.style.height = '';
+            this.pageHeight = undefined;
+            return;
+        }
+        this.pageHeight = fitPageToWindow(page, this.pageHeight, PAGE_MIN_HEIGHT, PAGE_BOTTOM_GAP);
+    }
+
+    // ---------- Needs you | Recent activity tabs (build 66) ----------
+
+    get onNeeds() { return this.homeTab === 'needs'; }
+    get needsTabSel() { return this.onNeeds ? 'true' : 'false'; }
+    get activityTabSel() { return this.onNeeds ? 'false' : 'true'; }
+    get needsTabCls() { return 'rr-tab' + (this.onNeeds ? ' rr-tab-on' : ''); }
+    get activityTabCls() { return 'rr-tab' + (this.onNeeds ? '' : ' rr-tab-on'); }
+
+    /** Shows the other list; a search typed in the list left behind is cleared (its box is drawn again empty). */
+    pickTab(event) {
+        const tab = event.currentTarget.dataset.tab;
+        if (tab === this.homeTab) {
+            return;
+        }
+        this.homeTab = tab;
+        this.needsText = '';
+        this.needsTerm = '';
+        this.actText = '';
+        this.actTerm = '';
     }
 
     /** Narrow layout under 900px: tables collapse to release · text · when. */

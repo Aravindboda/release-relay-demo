@@ -21,12 +21,13 @@
                         <span class={t.pillCls}>{t.statusText}</span>
                         <template lwc:if={t.failed}><lightning-button label="Try again" onclick={sync} disabled={busy}></lightning-button></template>
                         <template lwc:if={canEdit}>
-                            <lightning-button label="Remove" variant="base" data-ticket={t.ticket} onclick={removeTicket} disabled={busy}></lightning-button>
+                            <lightning-button label="Remove" variant="base" data-ticket={t.ticket} onclick={removeTicket} disabled={removeLocked}></lightning-button>
                         </template>
                     </li>
                 </template>
             </ul>
         </template>
+        <template lwc:if={lastRequiredNote}><p class="rr-small rr-weak">Work items are required, so the last one can't be removed. Add another first, then remove this one.</p></template>
         <template lwc:if={showEmpty}><p class="rr-small rr-weak">{emptyText}</p></template>
         <template lwc:if={adding}>
             <div class="rr-tk-add">

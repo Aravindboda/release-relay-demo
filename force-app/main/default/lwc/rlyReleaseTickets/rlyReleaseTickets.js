@@ -66,6 +66,10 @@ export default class RlyReleaseTickets extends LightningElement {
     get hasTickets() { return this.tickets.length > 0; }
     get showEmpty() { return !!this.data && this.tickets.length === 0 && !this.adding; }
     get canEdit() { return !!this.data && this.data.canEdit; }
+    /** Build 66: tickets are required and only one is left, so it can't be removed (the hub refuses it too). */
+    get lastRequired() { return !!this.data && this.data.required === true && this.tickets.length === 1; }
+    get removeLocked() { return this.busy || this.lastRequired; }
+    get lastRequiredNote() { return this.canEdit && this.lastRequired; }
     get showAdd() { return this.canEdit && !this.adding; }
     get knownTickets() { return this.tickets.map((t) => t.ticket); }
     get summary() {
