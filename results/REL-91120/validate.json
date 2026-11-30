@@ -1,0 +1,258 @@
+{
+ "request": "REL-91120",
+ "step": "validate",
+ "status": "Failed",
+ "changed": 33,
+ "deleted": [],
+ "mergedWith": "bb8b6b6fa82a2eb050dd4963e758d0dc335ed12d",
+ "validatedTree": "0fc49d38c5303b8a36cd94424e3fc1cd64b7cddd",
+ "environment": "sit",
+ "ok": false,
+ "testLevel": "RunSpecifiedTests",
+ "deployId": "0AfgL00000fuM9VSAU",
+ "testsRun": 0,
+ "tests": [
+  "RlyAppendTest",
+  "RlyApprovalRulesTest",
+  "RlyApprovalRunsTest",
+  "RlyApprovalServiceTest",
+  "RlyArchiveRestTest",
+  "RlyArchiveRunsTest",
+  "RlyArchiveTest",
+  "RlyBackPromoteTest",
+  "RlyBranchDeleteTest",
+  "RlyBuildInfoTest",
+  "RlyBuildLockTest",
+  "RlyChangePartsTest",
+  "RlyChangesControllerTest",
+  "RlyCheckReaderTest",
+  "RlyCompareFieldsTest",
+  "RlyComparePipelineTest",
+  "RlyCompareTest",
+  "RlyConflictServiceTest",
+  "RlyConsumerKeyTest",
+  "RlyCredentialTest",
+  "RlyDataRouteTest",
+  "RlyDataTest",
+  "RlyDeletionFinderTest",
+  "RlyDeployAgainTest",
+  "RlyDeployReaderTest",
+  "RlyEvidenceTest",
+  "RlyFileEditTest",
+  "RlyFlowActivationTest",
+  "RlyFlowBatchTest",
+  "RlyGitAdviceTest",
+  "RlyGitLabTest",
+  "RlyGitProvidersTest",
+  "RlyHomeControllerTest",
+  "RlyHotfixTest",
+  "RlyHubGuardTest",
+  "RlyKeepRulesTest",
+  "RlyManualOnlyTest",
+  "RlyManualStepGateTest",
+  "RlyManualStepsTest",
+  "RlyMetricsTest",
+  "RlyMigrationCancelTest",
+  "RlyMigrationPartsTest",
+  "RlyMigrationTest",
+  "RlyOrgControllerTest",
+  "RlyOrgDriftTest",
+  "RlyOrgLinksTest",
+  "RlyOrgPackagesTest",
+  "RlyOrgSessionTest",
+  "RlyOtherBranchesTest",
+  "RlyPackageResultsTest",
+  "RlyPipelineFilesTest",
+  "RlyPipelineSummaryTest",
+  "RlyProdApprovalTest",
+  "RlyProfileAccessNamesTest",
+  "RlyProfileAccessTest",
+  "RlyPromoteConnectionTest",
+  "RlyPromoteOverlapTest",
+  "RlyPromoteTest",
+  "RlyPullRequestCloseTest",
+  "RlyPullRequestFilesTest",
+  "RlyRaiseEditsTest",
+  "RlyRaisePartsTest",
+  "RlyRaiseServiceTest",
+  "RlyRelayUpdateTest",
+  "RlyReleaseCancelTest",
+  "RlyReleaseSizeTest",
+  "RlyReleaseWindowTest",
+  "RlyReleasesFilterTest",
+  "RlyRepoSecurityTest",
+  "RlyRepoSettingsTest",
+  "RlyRolesTest",
+  "RlyRollbackTest",
+  "RlyRouteControllerTest",
+  "RlyRunMonitorControllerTest",
+  "RlyRunMonitorRestTest",
+  "RlyRunSigningTest",
+  "RlyRunTitlesTest",
+  "RlyScanRuleTest",
+  "RlySecurityFixesTest",
+  "RlySetupStatusTest",
+  "RlySharedReadTest",
+  "RlySlackActionsTest",
+  "RlySlackApproversTest",
+  "RlySlackCardTest",
+  "RlySlackDueTest",
+  "RlySlackLinkTest",
+  "RlySlackSiteCheckTest",
+  "RlySlackTest",
+  "RlyStatusReaderTest",
+  "RlyStepFilesTest",
+  "RlySyncTest",
+  "RlyTwoApproversTest",
+  "RlyWindowGateTest",
+  "RlyWorkItemsTest",
+  "RlyWorkTrackersTest"
+ ],
+ "coverageWarnings": [],
+ "componentErrors": [
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Unexpected token 'Map'.",
+   "line": 249
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Unexpected token 'Map'.",
+   "line": 249
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Expecting ';' but was: ','",
+   "line": 249
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Unexpected token 'commit'.",
+   "line": 249
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Unexpected token 'Map'.",
+   "line": 278
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Unexpected token 'Map'.",
+   "line": 278
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Expecting ';' but was: ','",
+   "line": 278
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Unexpected token 'commit'.",
+   "line": 278
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Variable does not exist: Object",
+   "line": 249
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Variable does not exist: commit",
+   "line": 253
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Variable does not exist: Object",
+   "line": 278
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Variable does not exist: commit",
+   "line": 280
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitHub",
+   "problem": "Variable does not exist: commit",
+   "line": 280
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitLab",
+   "problem": "Unexpected token 'Map'.",
+   "line": 255
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitLab",
+   "problem": "Unexpected token 'Map'.",
+   "line": 255
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitLab",
+   "problem": "Expecting ';' but was: ','",
+   "line": 255
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitLab",
+   "problem": "Unexpected token 'commit'.",
+   "line": 255
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitLab",
+   "problem": "Variable does not exist: Object",
+   "line": 255
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitLab",
+   "problem": "Variable does not exist: commit",
+   "line": 261
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitLab",
+   "problem": "Variable does not exist: commit",
+   "line": 262
+  },
+  {
+   "type": "ApexClass",
+   "name": "RlyGitLab",
+   "problem": "Variable does not exist: commit",
+   "line": 263
+  }
+ ],
+ "testFailures": [],
+ "message": "21 component error(s)",
+ "gates": {
+  "file": ".relay/gates.json",
+  "passed": true,
+  "failures": []
+ },
+ "orgDrift": [],
+ "runUrl": "https://github.com/Aravindboda/release-relay-demo/actions/runs/46429808918",
+ "finishedAt": "2026-11-30T13:36:10.174Z",
+ "excluded": [],
+ "selfUpdate": true,
+ "values": {
+  "replaced": 0,
+  "files": [],
+  "hash": ""
+ },
+ "headSha": "9502dfb9af68b1d52fbfe65a4d938dbc0eddd02a"
+}
