@@ -151,6 +151,22 @@ private class RlyRunMonitorControllerTest {
     }
 
     @IsTest
+    static void opensOnTheActiveConnectionNotTheOldest() {
+        System.runAs(RlyTestData.admin()) {
+            board();
+            insert new RLY_Git_Connection__c(Provider__c = 'GitLab', Repository__c = 'acme/salesforce', Named_Credential__c = 'RLY_GitLab',
+                Pipeline__c = '.gitlab-ci.yml', Pipeline_Branch__c = 'main', Source_Path__c = 'force-app/main/default',
+                Status__c = 'Connected', Active__c = true);
+            RlyReleaseStore.forgetGit();
+            Test.startTest();
+            RlyRunMonitorViews.Board b = RlyRunMonitorController.readBoard(null);
+            Test.stopTest();
+            System.assertEquals('acme/salesforce', b.repository, 'Build 66: the page opens on the active connection (the hub switched to GitLab)');
+            System.assertEquals('acme/salesforce', b.repos[0].repository, 'and lists it first');
+        }
+    }
+
+    @IsTest
     static void emptyBoard() {
         System.runAs(RlyTestData.admin()) {
             Test.startTest();

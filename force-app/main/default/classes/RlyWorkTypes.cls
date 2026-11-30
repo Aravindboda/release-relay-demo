@@ -31,6 +31,8 @@ public with sharing class RlyWorkTypes {
         @AuraEnabled public Boolean isAdmin = false;
         /** @description Every tracker in routing order (build 47); the fields above describe the first active one. */
         @AuraEnabled public List<TrackerView> trackers = new List<TrackerView>();
+        /** @description Build 66: the trackers Find can search, in words (for example Jira), or null. */
+        @AuraEnabled public String searchLabel;
     }
 
     /** @description One work tracker (build 47) as the pages read and save it (no secrets). */
@@ -91,6 +93,8 @@ public with sharing class RlyWorkTypes {
         @AuraEnabled public Boolean canEdit = false;
         /** @description The tracker in words. */
         @AuraEnabled public String trackerLabel;
+        /** @description Build 66: the admin made tickets required, so the last one can't be removed. */
+        @AuraEnabled public Boolean required = false;
     }
 
     /** @description The Work items tab. */

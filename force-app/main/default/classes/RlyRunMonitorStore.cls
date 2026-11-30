@@ -110,11 +110,11 @@ public with sharing class RlyRunMonitorStore {
 
         /**
          * @description The Git connections.
-         * @return the connections, oldest first
+         * @return the connections, the active one first (build 66: the page opens on it), then oldest first
          */
         public List<RLY_Git_Connection__c> connections() {
             return [SELECT Id, Provider__c, Repository__c FROM RLY_Git_Connection__c WITH SYSTEM_MODE
-                    ORDER BY CreatedDate ASC LIMIT 20];
+                    ORDER BY Active__c DESC, CreatedDate ASC, Id ASC LIMIT 20];
         }
 
         /**

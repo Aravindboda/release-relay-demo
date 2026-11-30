@@ -1295,6 +1295,18 @@ export default class RlyReleaseView extends NavigationMixin(LightningElement) {
     get canAppend() { return !!(this.detail && this.detail.canAppend) && !this.running; }
     get appendLabel() { return 'Add changes from ' + ((this.detail && this.detail.sourceName) || 'the developer org'); }
 
+    /** Build 66: the header's More menu (Open in Slack, Add changes, Copy summary). */
+    pickMore(event) {
+        const pick = event.detail.value;
+        if (pick === 'slack' && this.detail && this.detail.slackUrl) {
+            window.open(this.detail.slackUrl, '_blank', 'noopener');
+        } else if (pick === 'append') {
+            this.openAppend();
+        } else if (pick === 'summary') {
+            this.copySummary();
+        }
+    }
+
     /** Opens New Release in append mode for this release (it starts at Select, with the release's components locked). */
     openAppend() {
         this[NavigationMixin.Navigate]({

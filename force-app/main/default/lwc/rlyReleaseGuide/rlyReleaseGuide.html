@@ -19,16 +19,28 @@
 
                 <div class="rr-lay">
                     <nav class="rr-card rr-nav" aria-label="Guide sections">
-                        <template for:each={navGroups} for:item="g">
-                            <div key={g.key}>
-                                <p class="rr-grp" id={g.key}>{g.label}</p>
-                                <ul class="rr-nav-list" aria-label={g.label}>
-                                    <template for:each={g.items} for:item="i">
-                                        <li key={i.key}><button type="button" class={i.cls} data-name={i.key} aria-current={i.current} onclick={handleNav}>{i.label}</button></li>
-                                    </template>
-                                </ul>
-                            </div>
-                        </template>
+                        <!-- build 66 (board "Release Relay build 66", 4): find a topic by its title or the words inside it -->
+                        <div class="rr-nav-search">
+                            <c-rly-search-box label="Find a topic" placeholder="Find a topic" shown={navShown} total={navTotal} onsearch={handleNavSearch}></c-rly-search-box>
+                        </div>
+                        <div class="rr-nav-scroll">
+                            <template for:each={navGroups} for:item="g">
+                                <div key={g.key}>
+                                    <p class="rr-grp" id={g.key}>{g.label}</p>
+                                    <ul class="rr-nav-list" aria-label={g.label}>
+                                        <template for:each={g.items} for:item="i">
+                                            <li key={i.key}><button type="button" class={i.cls} data-name={i.key} aria-current={i.current} onclick={handleNav}>
+                                                <span class="rr-nav-label"><template for:each={i.labelParts} for:item="a"><template lwc:if={a.hit}><mark key={a.key}>{a.text}</mark></template><template lwc:else><span key={a.key}>{a.text}</span></template></template></span>
+                                                <template lwc:if={i.hasSnippet}><span class="rr-nav-snip"><template for:each={i.snippetParts} for:item="b"><template lwc:if={b.hit}><mark key={b.key}>{b.text}</mark></template><template lwc:else><span key={b.key}>{b.text}</span></template></template></span></template>
+                                            </button></li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </template>
+                            <template lwc:if={navNoMatch}>
+                                <p class="rr-nav-none">{navNoMatchText} <button type="button" class="rr-nav-clear" onclick={clearNavSearch}>Clear search</button></p>
+                            </template>
+                        </div>
                     </nav>
 
                     <div class="rr-main">

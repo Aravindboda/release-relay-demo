@@ -13,6 +13,49 @@ import getSetup from '@salesforce/apex/RlyRouteController.getSetup';
 import getPipelineFiles from '@salesforce/apex/RlyRouteController.getPipelineFiles';
 import SECTIONS, { GROUPS, PROVIDERS, PIPELINE_FILES } from './guideContent';
 import getHubStatus from '@salesforce/apex/RlyHubGuard.getHubStatus';
+import { fitPageToWindow } from 'c/rlyShared';
+import { searchTerm, highlightParts } from 'c/rlyListSearch';
+
+/** Build 66: from this width up the Guide is the window's height, with the topics and the topic scrolling apart. */
+const FIT_QUERY = '(min-width: 769px)';
+const PAGE_MIN_HEIGHT = 480;
+const PAGE_BOTTOM_GAP = 28;
+/** Keys whose values are never words of a topic (block kinds, ids, links, pictures). */
+const NOT_TEXT = new Set(['type', 'key', 'tab', 'icon', 'cls', 'img', 'src', 'href', 'url', 'file', 'path', 'group', 'variant']);
+const textIndex = new Map();
+
+/** Every word of a section (titles, steps, notes), lower case, read once per section. */
+function sectionText(section) {
+    if (!textIndex.has(section.key)) {
+        const out = [];
+        const walk = (value, key) => {
+            if (NOT_TEXT.has(key) || value === null || value === undefined) {
+                return;
+            }
+            if (typeof value === 'string') {
+                out.push(value.replace(/\*\*/g, ''));
+            } else if (Array.isArray(value)) {
+                value.forEach((v) => walk(v, key));
+            } else if (typeof value === 'object') {
+                Object.keys(value).forEach((k) => walk(value[k], k));
+            }
+        };
+        walk(section, '');
+        textIndex.set(section.key, out.join(' \n '));
+    }
+    return textIndex.get(section.key);
+}
+
+/** A short piece of the text around the first match: "…renew the token in its Named Credential…". */
+function snippetOf(text, term) {
+    const at = text.toLowerCase().indexOf(term);
+    if (at < 0) {
+        return '';
+    }
+    const start = Math.max(0, at - 30);
+    const end = Math.min(text.length, at + term.length + 50);
+    return (start > 0 ? '…' : '') + text.slice(start, end).replace(/\s+/g, ' ').trim() + (end < text.length ? '…' : '');
+}
 
 const PIPELINE_TAB = 'RLY_Pipeline';
 /** Modes of RlyHubGuard.getHubStatus in which the Guide shows only Set up and Sandbox copies of the hub. */
@@ -144,6 +187,10 @@ export default class RlyReleaseGuide extends NavigationMixin(LightningElement) {
     /** The setup checklist's ticks, by section key (kept in this browser). */
     setupDone = {};
     scrollTop = false;
+    /** Build 66: Find a topic. */
+    navTerm = '';
+    pageHeight;
+    resizeHandler;
 
     /** ?c__section=<section key> (for example from the Archive tab's missed-nights warning) opens that section. */
     @wire(CurrentPageReference)
@@ -158,7 +205,29 @@ export default class RlyReleaseGuide extends NavigationMixin(LightningElement) {
 
     connectedCallback() {
         this.setupDone = readDone();
+        this.resizeHandler = () => this.fitToWindow();
+        window.addEventListener('resize', this.resizeHandler);
         this.readHubStatus();
+    }
+
+    disconnectedCallback() {
+        window.removeEventListener('resize', this.resizeHandler);
+    }
+
+    get fits() { return !!(window.matchMedia && window.matchMedia(FIT_QUERY).matches); }
+
+    /** Build 66: the page runs to the bottom of the window; the topics and the topic each scroll on their own. */
+    fitToWindow() {
+        const page = this.template.querySelector('.rr-page');
+        if (!page) {
+            return;
+        }
+        if (!this.fits) {
+            page.style.height = '';
+            this.pageHeight = undefined;
+            return;
+        }
+        this.pageHeight = fitPageToWindow(page, this.pageHeight, PAGE_MIN_HEIGHT, PAGE_BOTTOM_GAP);
     }
 
     /** The pipeline files' versions and the Git connection's provider (not in a sandbox: they are production's). */
@@ -180,10 +249,14 @@ export default class RlyReleaseGuide extends NavigationMixin(LightningElement) {
     }
 
     renderedCallback() {
+        this.fitToWindow();
         if (this.scrollTop) {
             this.scrollTop = false;
             const main = this.template.querySelector('.rr-main');
-            if (main && main.scrollIntoView) {
+            if (main) {
+                main.scrollTop = 0; // build 66: the topic scrolls inside its panel
+            }
+            if (main && main.scrollIntoView && !this.fits) {
                 main.scrollIntoView({ block: 'start' });
             }
             // The section opened: its first heading takes the focus, so keyboard and screen reader users land there too.
@@ -217,16 +290,40 @@ export default class RlyReleaseGuide extends NavigationMixin(LightningElement) {
     }
 
     get navGroups() {
+        const term = this.navTerm;
         return GROUPS.map((g) => ({
             key: g.key,
             label: g.label,
-            items: this.visibleSections.filter((s) => s.group === g.key).map((s) => ({
-                key: s.key,
-                label: s.label,
-                cls: s.key === this.section.key ? 'rr-nav-item rr-nav-on' : 'rr-nav-item',
-                current: s.key === this.section.key ? 'page' : null
-            }))
+            items: this.visibleSections.filter((s) => s.group === g.key && this.topicMatches(s)).map((s) => {
+                const inLabel = !term || s.label.toLowerCase().includes(term);
+                return {
+                    key: s.key,
+                    label: s.label,
+                    labelParts: highlightParts(s.label, term),
+                    snippetParts: inLabel ? [] : highlightParts(snippetOf(sectionText(s), term), term),
+                    hasSnippet: !inLabel,
+                    cls: s.key === this.section.key ? 'rr-nav-item rr-nav-on' : 'rr-nav-item',
+                    current: s.key === this.section.key ? 'page' : null
+                };
+            })
         })).filter((g) => g.items.length > 0);
+    }
+
+    // ---------- Find a topic (build 66): titles and the words inside each topic ----------
+
+    topicMatches(section) {
+        return !this.navTerm || section.label.toLowerCase().includes(this.navTerm) || sectionText(section).toLowerCase().includes(this.navTerm);
+    }
+    get navTotal() { return this.visibleSections.length; }
+    get navShown() { return this.visibleSections.filter((s) => this.topicMatches(s)).length; }
+    get navNoMatch() { return !!this.navTerm && this.navShown === 0; }
+    get navNoMatchText() { return 'No topic mentions "' + this.navTerm + '".'; }
+    handleNavSearch(event) { this.navTerm = searchTerm(event.detail.value); }
+    clearNavSearch() {
+        const box = this.template.querySelector('c-rly-search-box');
+        if (box) {
+            box.clear();
+        }
     }
 
     /** The section on screen shows the download list (Repository files, or Set up, which includes it). */
