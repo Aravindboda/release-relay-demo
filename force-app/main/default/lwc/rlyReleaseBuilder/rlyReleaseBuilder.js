@@ -494,6 +494,7 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
             this.envChoice = next;
             this.orgId = undefined;
             this.compareTexts = {};
+            this.raiseEdits = {};
         }
     }
     goSource() {
@@ -551,6 +552,7 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
     handleOrg(event) {
         if (this.orgId !== event.currentTarget.dataset.id) {
             this.compareTexts = {}; // build 55: what Compare read belongs to the org it read
+            this.raiseEdits = {}; // build 65: and so do the edits made on it
         }
         this.orgId = event.currentTarget.dataset.id;
     }
@@ -1394,7 +1396,8 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
         return (this.isAppend ? this.appendInfo && this.appendInfo.targetBranch : this.raiseTarget.branch) || '';
     }
     get compareNote() {
-        return 'Compare reads the components from ' + this.sourceName + ' now and the files on the ' + this.compareTargetBranch + ' branch.';
+        return 'Compare reads the components from ' + this.sourceName + ' now and the files on the ' + this.compareTargetBranch + ' branch.'
+            + (this.canEditBeforeRaise ? ' To settle a conflict, edit a file there before raising.' : '');
     }
     /** What the dialog compares, in the list's order: what the release brings, then what it deletes. */
     get compareItems() {
@@ -1415,6 +1418,53 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
         this.compareKey = undefined;
         this.compareOpen = true;
     }
+    // ---------- edited before raising (build 65, board "Release Relay build 65" a) ----------
+
+    /** Files edited in Compare before raising, by path: { key (Type:Name), path, content }. Never on Add to a release. */
+    raiseEdits = {};
+    get canEditBeforeRaise() { return !this.isAppend && !this.manualOnly; }
+    /** What Compare shows as edited: { path: content }. */
+    get compareEdits() {
+        const out = {};
+        Object.values(this.raiseEdits).forEach((e) => { out[e.path] = e.content; });
+        return out;
+    }
+    handleCompareEdit(event) {
+        const d = (event && event.detail) || {};
+        if (!d.path) {
+            return;
+        }
+        const next = { ...this.raiseEdits };
+        if (d.content === null || d.content === undefined) {
+            delete next[d.path];
+        } else {
+            next[d.path] = { key: d.key, path: d.path, content: d.content };
+        }
+        this.raiseEdits = next;
+    }
+    /** The edits whose component the release still brings (a component taken off drops its edits). */
+    get keptEdits() {
+        const added = new Set(this.addedItems.map((c) => c.type + ':' + c.name));
+        return Object.values(this.raiseEdits).filter((e) => added.has(e.key));
+    }
+    get hasRaiseEdits() { return this.canEditBeforeRaise && this.keptEdits.length > 0; }
+    get raiseEditRows() {
+        return this.keptEdits
+            .slice()
+            .sort((a, b) => a.path.localeCompare(b.path))
+            .map((e) => ({ path: e.path, name: e.path.substring(e.path.lastIndexOf('/') + 1), undoLabel: 'Undo the edit of ' + e.path }));
+    }
+    get raiseEditsLabel() {
+        const n = this.keptEdits.length;
+        return 'Edited before raising (' + n + (n === 1 ? ' file)' : ' files)');
+    }
+    undoRaiseEdit(event) {
+        const path = event.currentTarget.dataset.path;
+        const next = { ...this.raiseEdits };
+        delete next[path];
+        this.raiseEdits = next;
+    }
+
     closeCompare(event) {
         this.compareOpen = false;
         const files = event && event.detail && Array.isArray(event.detail.files) ? event.detail.files : [];
@@ -1847,7 +1897,8 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
                 flowChoices: only ? [] : this.flowChoices,
                 workItems: this.workItems,
                 profileAccess: withAccess ? this.profileAccess : [],
-                removeOnPurpose: only ? [] : this.removeOnPurpose
+                removeOnPurpose: only ? [] : this.removeOnPurpose,
+                edits: only || !this.canEditBeforeRaise ? [] : this.keptEdits.map((e) => ({ path: e.path, content: e.content }))
             };
             this.raisedId = await raiseRelease({ requestJson: JSON.stringify(request) });
             this.step = 'raise';
@@ -1861,6 +1912,7 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
     startOver() {
         this.selected = new Set();
         this.compareTexts = {};
+        this.raiseEdits = {};
         this.title = '';
         this.description = '';
         this.hotfix = false;

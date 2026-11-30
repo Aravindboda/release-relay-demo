@@ -4,6 +4,7 @@ import { NavigationMixin } from 'lightning/navigation';
 import getHubStatus from '@salesforce/apex/RlyHubGuard.getHubStatus';
 import readBoard from '@salesforce/apex/RlyRunMonitorController.readBoard';
 import readOlder from '@salesforce/apex/RlyRunMonitorController.readOlder';
+import readOtherBranches from '@salesforce/apex/RlyRunMonitorController.readOtherBranches';
 import { searchTerm, matchesSearch } from 'c/rlyListSearch';
 import { errorText, sameDay, clock, shortDate, toDate, isGated, fitPageToWindow } from 'c/rlyShared';
 
@@ -186,6 +187,13 @@ export default class RlyPipelineMonitor extends NavigationMixin(LightningElement
     branchCount = { shown: 0, total: 0 };
     runRows = [];
     runCount = { shown: 0, total: 0 };
+    /** Build 65: Other branches, read from Git only when Read is pressed (and again on Read again). */
+    otherView;
+    otherLoading = false;
+    otherCallError;
+    otherTerm = '';
+    otherAllRows = [];
+    otherRows = [];
 
     get appName() { return APP_NAME; }
 
@@ -341,6 +349,9 @@ export default class RlyPipelineMonitor extends NavigationMixin(LightningElement
 
     handleRepo(event) {
         this.repository = event.detail.value;
+        this.otherView = undefined; // another repository: its other branches are read when asked
+        this.otherCallError = undefined;
+        this.buildOther();
         this.olderRuns = [];
         this.olderHasMore = undefined;
         this.selectedId = undefined;
@@ -547,6 +558,95 @@ export default class RlyPipelineMonitor extends NavigationMixin(LightningElement
     handleRouteSearch(event) {
         this.routeTerm = searchTerm(event.detail.value);
         this.buildLanes();
+    }
+
+    // ---------- other branches (build 65) ----------
+
+    /** Read (or Read again): the repository's branches that no release is behind, from Git. */
+    async readOther() {
+        this.otherLoading = true;
+        this.otherCallError = undefined;
+        try {
+            this.otherView = await readOtherBranches({ repository: this.repository || null });
+        } catch (e) {
+            this.otherView = undefined;
+            this.otherCallError = errorText(e);
+        } finally {
+            this.otherLoading = false;
+            this.buildOther();
+        }
+    }
+
+    handleOtherSearch(event) {
+        this.otherTerm = searchTerm(event.detail.value);
+        this.otherRows = this.otherAllRows.filter((r) => matchesSearch([r.name, r.authorText, r.requestText], this.otherTerm));
+    }
+
+    // The rows, rebuilt when Git is read (not on every countdown step).
+    buildOther() {
+        const v = this.otherView;
+        const mr = this.otherProvider === 'GitLab';
+        this.otherAllRows = !v || v.error ? [] : (v.rows || []).map((r) => {
+            const d = toDate(r.committedOn);
+            const today = d && sameDay(d, new Date());
+            return {
+                key: r.name,
+                name: r.name,
+                url: r.url,
+                whenText: d ? (today ? 'Today ' + clock(d) : shortDate(d)) : '—',
+                authorText: r.author || '—',
+                requestUrl: r.requestUrl,
+                requestText: r.requestNumber ? (mr ? '!' : '#') + r.requestNumber + (r.requestTarget ? ' into ' + r.requestTarget : '') : 'None',
+                isMerged: r.merged === true,
+                mergedText: r.merged === false ? 'No' : '—'
+            };
+        });
+        this.otherRows = this.otherAllRows.filter((r) => matchesSearch([r.name, r.authorText, r.requestText], this.otherTerm));
+    }
+
+    get otherLoaded() { return !!this.otherView && !this.otherView.error; }
+    get otherProvider() { return (this.otherView && this.otherView.provider) || 'Git'; }
+    get otherButtonLabel() { return this.otherView ? 'Read again' : 'Read'; }
+    get otherReadingText() { return 'Reading the branches from ' + (this.otherView ? this.otherProvider : 'Git') + '…'; }
+    get otherError() {
+        if (this.otherCallError) {
+            return this.otherCallError;
+        }
+        return this.otherView && this.otherView.error ? 'Couldn\'t read the branches: ' + this.otherView.error : '';
+    }
+    get otherRequestHeader() { return this.otherProvider === 'GitLab' ? 'Open merge request' : 'Open pull request'; }
+    get hasOtherRows() { return this.otherRows.length > 0; }
+    get otherCountText() {
+        if (!this.otherLoaded) {
+            return '';
+        }
+        const all = this.otherAllRows.length;
+        const shown = this.otherRows.length;
+        return (shown === all ? all : shown + ' of ' + all) + (all === 1 ? ' branch' : ' branches');
+    }
+    get otherEmpty() {
+        if (this.otherLoaded) {
+            return this.otherTerm ? 'No other branch matches.' : 'Every branch in ' + this.otherView.repository + ' is a route, release or Release Relay branch.';
+        }
+        return 'Branches in the repository that weren\'t raised through Release Relay: a team\'s work pushed from VS Code, a fix made in Git. Press Read to list them.';
+    }
+    get otherLeftOutText() {
+        const v = this.otherView;
+        if (!v || v.error) {
+            return 'Not listed: route branches, release branches (in Active branches) and Release Relay\'s own';
+        }
+        const parts = ['Not listed: ' + v.routeCount + ' route', v.releaseCount + ' release', v.ownCount + ' Release Relay'];
+        let text = parts.join(', ') + (v.ownCount === 1 ? ' branch' : ' branches');
+        if (v.notShown) {
+            text += '. ' + v.notShown + ' more, older, not shown';
+        }
+        if (v.truncated) {
+            text += '. The repository has more branches than the hub reads (300)';
+        }
+        return text;
+    }
+    get otherReadText() {
+        return this.otherView ? 'Read from ' + this.otherProvider + ' at ' + clock(this.otherView.readAt) : 'Read from Git when you ask';
     }
 
     handleBranchSearch(event) {

@@ -14,7 +14,7 @@ private class RlyPromoteConnectionTest {
     @IsTest
     static void aPromotionStartsInTheActiveConnection() {
         System.runAs(RlyTestData.admin()) {
-            RLY_Release__c promotion = RlyMigrationTestData.release('Queued');
+            RLY_Release__c promotion = RlyMigrationTestData.release('Workflow running');
             promotion.Release_Type__c = RlyPromotion.TYPE_PROMOTION;
             Test.startTest();
             RlyPromoteStore.insertPromotion(promotion, new List<RLY_Release_Item__c>(), new Set<Id>());
@@ -29,9 +29,9 @@ private class RlyPromoteConnectionTest {
     @IsTest
     static void aBackPromoteStartsInTheActiveConnectionAndAStampedOneKeepsItsOwn() {
         System.runAs(RlyTestData.admin()) {
-            RLY_Release__c sync = RlyMigrationTestData.release('Queued');
+            RLY_Release__c sync = RlyMigrationTestData.release('Workflow running');
             sync.Release_Type__c = RlyPromotion.TYPE_BACK_PROMOTE;
-            RLY_Release__c own = RlyMigrationTestData.release('Queued');
+            RLY_Release__c own = RlyMigrationTestData.release('Workflow running');
             own.Release_Type__c = RlyPromotion.TYPE_BACK_PROMOTE;
             own.Git_Connection__c = RlyMigrationTestData.gitHubId();
             Test.startTest();
