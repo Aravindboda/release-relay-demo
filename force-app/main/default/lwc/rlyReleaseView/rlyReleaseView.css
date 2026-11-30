@@ -26,6 +26,8 @@
 .rr-grow { flex: 1; }
 .rr-arrow { color: var(--rr-blue); margin: 0 6px; }
 .rr-break { overflow-wrap: anywhere; }
+/* build 67.1: test class names break between names, never inside one */
+.rr-tests { overflow-wrap: break-word; word-break: normal; }
 
 /* path: one segment per stop */
 .rr-path { display: flex; list-style: none; margin: 0 16px 12px; padding: 0; border-radius: 16px; overflow: hidden; }
@@ -150,11 +152,7 @@
 .rr-vt-bad { background: #ba0517; }
 .rr-vt-wait { background: #dd7a01; }
 .rr-vt-info { background: #0176d3; }
-/* Build 64: History is newest first, so each step points up to the one after it (the older one sits below). */
-.rr-vt-arrow {
-    position: absolute; left: 4px; bottom: 2px; width: 16px; height: 16px; z-index: 1; display: inline-flex; align-items: center; justify-content: center;
-    background: #fff; border-radius: 50%; --slds-c-icon-color-foreground-default: #747474;
-}
+/* Build 67.1: History keeps the connecting line without arrows (newest first, as the note under it says). */
 
 /* Components | Changes tabs in the Details card (board HubCompare, 4) */
 .rr-tabs { display: flex; gap: 2px; border-top: 1px solid var(--rr-line); border-bottom: 1px solid var(--rr-line); padding: 0 16px; margin-top: 8px; }

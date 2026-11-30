@@ -67,7 +67,7 @@
                         </div>
                         <div><p class="rr-kicker">Raised by</p><p>{raisedBy}</p></div>
                         <div><p class="rr-kicker">Raised</p><p>{raisedOn}</p></div>
-                        <div><p class="rr-kicker">Tests</p><p class="rr-break">{testsText}</p></div>
+                        <div><p class="rr-kicker">Tests</p><p class="rr-tests">{testsText}</p></div>
                         <div><p class="rr-kicker">Approved in</p><p>{approvedInText}</p></div>
                     </div>
                 </section>
@@ -419,9 +419,6 @@
                                         <template for:each={shownEvents} for:item="e">
                                             <li key={e.key} class="rr-vt-item">
                                                 <span class={e.cls}><lightning-icon icon-name={e.icon} size="xx-small" variant="inverse" alternative-text=""></lightning-icon></span>
-                                                <template lwc:if={e.hasArrow}>
-                                                    <span class="rr-vt-arrow" aria-hidden="true"><lightning-icon icon-name="utility:chevronup" size="xx-small" alternative-text=""></lightning-icon></span>
-                                                </template>
                                                 <div class="rr-tlb">
                                                     <p class="rr-tl-l1"><strong><template for:each={e.titleParts} for:item="t"><template lwc:if={t.hit}><mark key={t.key}>{t.text}</mark></template><template lwc:else><span key={t.key}>{t.text}</span></template></template></strong><span class="rr-small rr-weak">{e.who}</span><span class="rr-tl-when">{e.whenText}</span></p>
                                                     <template lwc:if={e.detail}><p class="rr-small rr-weak rr-break">{e.detail}</p></template>
