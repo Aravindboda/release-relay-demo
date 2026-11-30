@@ -1,0 +1,43 @@
+{
+ "request": "REL-91128",
+ "step": "scan",
+ "status": "Passed",
+ "total": 0,
+ "blocking": 0,
+ "threshold": 2,
+ "thresholdLabel": "High",
+ "rules": "Recommended",
+ "counts": {},
+ "files": [
+  "force-app/main/default/classes/RlyRunMonitorControllerTest.cls",
+  "force-app/main/default/classes/RlyRunMonitorStore.cls",
+  "force-app/main/default/classes/RlyWorkItemsController.cls",
+  "force-app/main/default/classes/RlyWorkSearch.cls",
+  "force-app/main/default/classes/RlyWorkSearchCalls.cls",
+  "force-app/main/default/classes/RlyWorkSearchTest.cls",
+  "force-app/main/default/classes/RlyWorkTypes.cls",
+  "force-app/main/default/lwc/rlyHome/rlyHome.html",
+  "force-app/main/default/lwc/rlyHome/rlyHome.js",
+  "force-app/main/default/lwc/rlyReleaseBuilder/rlyReleaseBuilder.html",
+  "force-app/main/default/lwc/rlyReleaseBuilder/rlyReleaseBuilder.js",
+  "force-app/main/default/lwc/rlyReleaseGuide/guideContent.js",
+  "force-app/main/default/lwc/rlyReleaseGuide/rlyReleaseGuide.html",
+  "force-app/main/default/lwc/rlyReleaseGuide/rlyReleaseGuide.js",
+  "force-app/main/default/lwc/rlyReleaseTickets/rlyReleaseTickets.html",
+  "force-app/main/default/lwc/rlyReleaseTickets/rlyReleaseTickets.js",
+  "force-app/main/default/lwc/rlyReleaseView/rlyReleaseView.html",
+  "force-app/main/default/lwc/rlyReleaseView/rlyReleaseView.js",
+  "force-app/main/default/lwc/rlyTicketInput/rlyTicketInput.html",
+  "force-app/main/default/lwc/rlyTicketInput/rlyTicketInput.js"
+ ],
+ "violations": [],
+ "message": "",
+ "gate": null,
+ "gates": {
+  "file": ".relay/gates.json",
+  "passed": true,
+  "failures": []
+ },
+ "runUrl": "https://github.com/Aravindboda/release-relay-demo/actions/runs/46498518098",
+ "finishedAt": "2026-11-30T19:45:35.767Z"
+}
