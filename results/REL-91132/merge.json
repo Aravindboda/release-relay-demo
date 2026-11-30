@@ -1,0 +1,12 @@
+{
+ "request": "REL-91132",
+ "step": "merge",
+ "status": "Merged",
+ "pr": 321,
+ "sha": "094531830c4fb2f8d3d498f6a8ec30e64c72e182",
+ "method": "merge",
+ "sync": [],
+ "head": null,
+ "runUrl": "https://github.com/Aravindboda/release-relay-demo/actions/runs/46539925034",
+ "finishedAt": "2026-11-30T23:49:15.767Z"
+}
