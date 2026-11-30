@@ -1129,7 +1129,7 @@ export default class RlyReleaseView extends NavigationMixin(LightningElement) {
         const q = this.historySearch;
         const filesOnly = this.historyKind === 'files';
         const list = this.events.filter((e) => (!filesOnly || e.isFile) && matchesSearch([e.title, e.who, e.detail, e.refLink, e.refText], q));
-        return list.map((e, i) => ({ ...e, hasArrow: i < list.length - 1, titleParts: highlightParts(e.title, q) }));
+        return list.map((e) => ({ ...e, titleParts: highlightParts(e.title, q) }));
     }
     get showHistorySearch() { return this.events.length >= SEARCH_FROM || !!this.historySearch || this.hasFileEvents; }
     get fileEventCount() { return this.events.filter((e) => e.isFile).length; }
@@ -1567,7 +1567,6 @@ export default class RlyReleaseView extends NavigationMixin(LightningElement) {
                 title: e.title || this.eventTitle(e, look, failed) + (orgWord && e.orgName ? orgWord + e.orgName : ''),
                 icon: look.icon,
                 cls: 'rr-vt-dot rr-vt-' + eventTone(e, failed),
-                hasArrow: i < list.length - 1,
                 who: [e.actorName, e.via].filter(Boolean).join(' · '),
                 whenText,
                 detail: e.detail || '',
