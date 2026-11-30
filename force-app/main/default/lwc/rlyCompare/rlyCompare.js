@@ -136,6 +136,7 @@ export default class RlyCompare extends LightningElement {
     editingPath;
     draft = '';
     editError;
+    draftShown = false;
 
     components = [];
     parts = [];
@@ -155,6 +156,10 @@ export default class RlyCompare extends LightningElement {
     pipeWaiting = false;
     fileLoading = false;
     fileError;
+
+    renderedCallback() {
+        this.fillEditBox(); // build 65: the editor opens with the text the release brings
+    }
 
     connectedCallback() {
         if (!this.started) {
@@ -799,12 +804,25 @@ export default class RlyCompare extends LightningElement {
         this.draft = this.rightText;
         this.editError = undefined;
         this.editingPath = this.file.path;
+        this.draftShown = false; // renderedCallback puts the text in the box once it's drawn
+    }
+    /** Fills the edit box with the draft once, when it first shows (a textarea's value={} isn't kept in sync by LWC). */
+    fillEditBox() {
+        if (this.draftShown || !this.isEditing) {
+            return;
+        }
+        const area = this.template.querySelector('[data-edit-area]');
+        if (area) {
+            area.value = this.draft || '';
+            this.draftShown = true;
+        }
     }
     handleDraft(event) {
         this.draft = event.target.value;
     }
     cancelEdit() {
         this.editingPath = undefined;
+        this.draftShown = false;
         this.editError = undefined;
     }
     saveEdit() {
