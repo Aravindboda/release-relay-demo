@@ -1443,6 +1443,7 @@ const USE_SECTIONS = [
                         ['Tiles', '**Running now**, **Branches in progress**, **Succeeded today** and **Failed today** (your day).', '**Failed today** shows only the failed runs below.'],
                         ['Route', 'One lane per org, grouped as on the Pipeline tab: developer orgs, the route in order with production last, then back promote orgs. Each lane shows the org\'s latest run: status, branch, release, how long it took, who started it and a four-part progress bar. **No runs today** when it had none (with its last run).', 'Open that run\'s details.'],
                         ['Active branches', 'The branches of open releases and of runs in the last 24 hours: pull request number and state (from the release), last activity, where it ran last and a status dot. Running and failed first.', 'Open the branch\'s latest run.'],
+                        ['Other branches', 'Branches in the repository that no release is behind, for example a team\'s work pushed from VS Code: last commit, who made it, an open pull or merge request and (GitLab) whether it is merged. Route, pipeline and release branches and Release Relay\'s own are left out and counted. Read from Git only when you press **Read** (newest 40 shown). GitHub and GitLab only.', 'Open the branch or its request in Git.'],
                         ['Runs', 'Every run, running first, then newest: status, workflow step, branch, target org, release, started, duration, who started it and **View in GitHub**. **All**, **Running**, **Failed**, **Succeeded** filter it; **Load older runs** reads 50 more.', 'Open the run\'s details; the release number opens the release.']
                     ] },
                     { type: 'list', items: [
@@ -1838,6 +1839,18 @@ const USE_SECTIONS = [
                                     'A flow shows its versions on both sides, for example Version 8 · Draft against Version 7 · Active (an example). When your org has an active version and a newer draft, the copy compared is the active one, and the window says the newer version isn\'t compared.'
                                 ],
                                 check: 'Close and press Compare again to read a fresh copy.'
+                            },
+                            {
+                                title: 'Edit a file before raising',
+                                where: 'New Release → Review → Compare',
+                                goal: 'Settle a conflict with the target branch before the pull request is opened, without changing your developer org.',
+                                items: [
+                                    'In Compare, a text file the release brings (Apex, Visualforce, LWC, Aura, XML) shows **Edit before raising**. The target\'s copy stays on the left to read; edit your side on the right and press **Save edit** (**Discard** leaves it as it was).',
+                                    'An edited file says **edited before raising**; **Undo the edit** puts back the org\'s copy. Review lists the edited files under **Edited before raising** with **Undo**.',
+                                    'When you raise, the edits go to Git with the components and the pipeline (version 39 or later) commits each file as you edited it. Your developer org is not changed: make the same change there if it should stay. History says who edited which files.',
+                                    'Up to 20 files, text only. Not on **Add to a release**: edit after raising with **Edit a file** on the release page.'
+                                ],
+                                check: 'The pull request\'s description lists the files edited in Release Relay before raising.'
                             },
                             {
                                 title: 'See the changes after raising',
@@ -2524,6 +2537,7 @@ const USE_SECTIONS = [
                                 goal: 'One block per stage, for example QA → Production · prod: the releases deployed there and not yet in the next stop.',
                                 items: [
                                     '**How promoting works** beside each card\'s heading opens a panel with the four rules (Hotfix first, Goes too, Must add, Stays) and **Full guide ›**. Hover over a row label (**Goes with …**, **Changed … after …**, **Stays in …**), **Also goes** or **+ Add** (or tab to it) to see why.',
+                                    '**Search** above the cards filters every card as you type: release number, title, who raised it, ticket, component or test class. A row found by a ticket or a component says so (for example **Ticket DEMO-101** or **Changes AccountService**). Ticked releases stay ticked while you search; **×** clears it.',
                                     'Tick the releases to promote: nothing is ticked when the tab opens. Hotfixes are first, then the oldest deploy first ("Changes are promoted in that order"). Unticked ones show **Stays in** the stage, for later. A hotfix can go on its own.',
                                     'An older release that changed the same component as one you ticked goes too: it shows a dashed box and **Goes with** the release, and the panel lists it under **Also goes**. It is marked promoted with the others and leaves the list.',
                                     'A newer release that changed the same component blocks the promotion, in red: "… changed … after …: add it, or wait and promote them together." Press **+ Add** and its number to tick it. The Promote button stays grey until then.',
