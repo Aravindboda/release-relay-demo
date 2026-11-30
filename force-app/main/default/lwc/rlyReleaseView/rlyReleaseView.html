@@ -21,9 +21,9 @@
                         <template lwc:if={manualOnly}><span class="rr-pill rr-pill-info">{manualOnlyLabel}</span></template>
                         <span class={headPillCls}>{headPill}</span>
                         <template lwc:if={manualOpenText}><span class="rr-pill rr-pill-wait">{manualOpenText}</span></template>
-                        <template lwc:if={detail.slackUrl}>
-                            <a class="slds-button slds-button_neutral" href={detail.slackUrl} target="_blank" rel="noopener">Open in Slack</a>
-                        </template>
+                    </div>
+                    <!-- build 66 (board "Release Relay build 66", 2): the release's links on one row; the rest under More -->
+                    <div class="rr-hd-links">
                         <template lwc:if={rel.PR_URL__c}>
                             <a class="slds-button slds-button_neutral" href={rel.PR_URL__c} target="_blank" rel="noopener">{prLabel}</a>
                         </template>
@@ -31,21 +31,26 @@
                             <a class="slds-button slds-button_neutral" href={rel.Run_URL__c} target="_blank" rel="noopener">Pipeline run</a>
                         </template>
                         <template lwc:if={hasOrgLinks}>
-                            <lightning-button-menu label="Open org" alternative-text="Open org" menu-alignment="right" onselect={openOrg} title="Log in to an org on this release's route in a new window">
+                            <lightning-button-menu label="Open org" alternative-text="Open org" menu-alignment="left" onselect={openOrg} title="Log in to an org on this release's route in a new window">
                                 <template for:each={orgLinks} for:item="o">
                                     <lightning-menu-item key={o.orgId} value={o.orgId} label={o.menuLabel} title={o.menuTitle}></lightning-menu-item>
                                 </template>
                             </lightning-button-menu>
                         </template>
-                        <template lwc:if={canAppend}>
-                            <lightning-button label={appendLabel} icon-name="utility:add" onclick={openAppend} disabled={actBusy}></lightning-button>
-                        </template>
-                        <lightning-button label={summaryLabel} onclick={copySummary}></lightning-button>
                         <template lwc:if={showRollback}>
                             <lightning-button variant="destructive-text" label="Roll back" onclick={openRollback} disabled={rollbackDisabled}
                                 title={rollbackTitle}></lightning-button>
                         </template>
                         <lightning-button variant="brand" icon-name="utility:download" label={evidenceLabel} onclick={downloadEvidence} disabled={evidenceBusy}></lightning-button>
+                        <lightning-button-menu label="More" alternative-text="More actions" menu-alignment="right" onselect={pickMore}>
+                            <template lwc:if={detail.slackUrl}>
+                                <lightning-menu-item value="slack" label="Open in Slack" prefix-icon-name="utility:new_window"></lightning-menu-item>
+                            </template>
+                            <template lwc:if={canAppend}>
+                                <lightning-menu-item value="append" label={appendLabel} prefix-icon-name="utility:add" disabled={actBusy}></lightning-menu-item>
+                            </template>
+                            <lightning-menu-item value="summary" label={summaryLabel} prefix-icon-name="utility:copy"></lightning-menu-item>
+                        </lightning-button-menu>
                     </div>
 
                     <ol class="rr-path" aria-label="Release path">

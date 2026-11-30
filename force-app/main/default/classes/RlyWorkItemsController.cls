@@ -15,9 +15,26 @@ public with sharing class RlyWorkItemsController {
     public static RlyWorkTypes.Settings settings() {
         try {
             RlyWorkStore.adoptLegacy();
-            return RlyWorkSettings.viewOf(RlyWorkStore.trackingSettings());
+            RlyWorkTypes.Settings v = RlyWorkSettings.viewOf(RlyWorkStore.trackingSettings());
+            v.searchLabel = RlyWorkSearch.searchLabel();
+            return v;
         } catch (Exception e) {
             throw RlyReleaseException.toAura(e, 'Work items: ');
+        }
+    }
+
+    /**
+     * @description Build 66: Find in your tracker on New Release and Add tickets (one search per press).
+     * @param words a ticket number or words from its title
+     * @return the tickets found, and the trackers that couldn't be searched
+     */
+    @AuraEnabled
+    public static RlyWorkSearch.Result findTickets(String words) {
+        try {
+            RlyHubGuard.requireHub();
+            return RlyWorkSearch.find(words);
+        } catch (Exception e) {
+            throw RlyReleaseException.toAura(e, 'Find tickets: ');
         }
     }
 
@@ -146,6 +163,8 @@ public with sharing class RlyWorkItemsController {
         RLY_Release__c rel = RlyWorkStore.release(releaseId);
         RlyWorkTypes.ReleaseTickets out = new RlyWorkTypes.ReleaseTickets();
         out.trackerLabel = RlyWorkBoard.trackerLabel();
+        RLY_Work_Tracking__c settings = RlyWorkStore.trackingSettings();
+        out.required = settings != null && settings.Required__c == true;
         out.canEdit = rel != null && !RlyWorkItems.CLOSED.contains(rel.Status__c) && RlyReleaseAccess.mayEditTickets(rel);
         for (RLY_Work_Item__c w : RlyWorkStore.forRelease(releaseId)) {
             RlyWorkTypes.TicketView t = new RlyWorkTypes.TicketView();

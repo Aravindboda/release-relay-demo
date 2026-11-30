@@ -182,6 +182,35 @@
 .rr-arrow { flex: 0 0 28px; display: flex; align-items: center; justify-content: center; color: var(--rr-blue); font-size: 18px; font-weight: 700; }
 .rr-arrow-down { display: none; }
 
+/* ---- build 66 (board "Release Relay build 66", 1): tabs, and on a wide screen the page is the window's height ---- */
+.rr-tablist { display: flex; gap: 4px; }
+.rr-tab {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-bottom: 3px solid transparent;
+    background: none; font: inherit; font-size: 14px; color: #444; cursor: pointer; white-space: nowrap;
+}
+.rr-tab:hover { color: var(--rr-ink); }
+.rr-tab-on { font-weight: 700; color: var(--rr-ink); border-bottom-color: var(--rr-blue); }
+.rr-tab:focus-visible { outline: 2px solid var(--rr-blue); outline-offset: 2px; }
+.rr-tabs { padding-top: 6px; padding-bottom: 0; }
+.rr-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* the route in the right column: top to bottom, each stop with its count and action */
+.rr-side .rr-route { flex-direction: column; }
+.rr-side .rr-stop-wrap { flex-direction: column; flex: none; }
+.rr-side .rr-arrow { flex: none; height: 22px; }
+.rr-side .rr-arrow-right { display: none; }
+.rr-side .rr-arrow-down { display: inline; }
+
+@media (min-width: 900px) {
+    /* the page's height is set to the window by fitToWindow; the lists and the right column scroll inside it */
+    .rr-page { overflow: hidden; }
+    .rr-page > * { flex: none; }
+    .rr-page > .rr-row2 { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+    .rr-main { display: flex; flex-direction: column; min-height: 0; }
+    .rr-main .rr-scroll { flex: 1 1 auto; height: auto; max-height: none; min-height: 120px; }
+    .rr-side { min-height: 0; overflow-y: auto; }
+    .rr-side .rr-stop-last { display: none; }
+}
+
 /* narrow (board HubHome D): one column, tiles 2 per row, route top to bottom, health in one line */
 @media (max-width: 899px) {
     .rr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
