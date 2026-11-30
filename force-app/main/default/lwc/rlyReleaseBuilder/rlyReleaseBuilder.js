@@ -17,12 +17,33 @@ import {
     PARALLEL, TEST_NAMES_PER_CALL, FLOW_NAMES_PER_CALL, KIND_FOLDER, KIND_FIELDS,
     listingParts, afterFailure, mergeChanges
 } from './changeParts';
+import { parseManifest, manifestSummary, typesToList, matchManifest, textKey, MANIFEST_MAX } from './manifest';
 import getAppend from '@salesforce/apex/RlyAppendController.getAppend';
 import appendChanges from '@salesforce/apex/RlyAppendController.appendChanges';
 import { errorText, clearSearchBox, runPool } from 'c/rlyShared';
 
 
 const PAGE = 200;
+/** Build 67: how changes are picked on step 1, remembered in this browser. */
+const PICK_KEY = 'rr-newrelease-pick';
+const PICK_CHANGED = 'changed';
+const PICK_XML = 'xml';
+
+function readPick() {
+    try {
+        return window.localStorage.getItem(PICK_KEY) === PICK_XML ? PICK_XML : PICK_CHANGED;
+    } catch {
+        return PICK_CHANGED;
+    }
+}
+
+function savePick(value) {
+    try {
+        window.localStorage.setItem(PICK_KEY, value);
+    } catch {
+        // the choice just isn't remembered (private window, blocked storage)
+    }
+}
 /** The release page's tab (Releases), where Cancel in append mode goes back to. */
 const RELEASES_TAB = 'RLY_My_Releases';
 const WINDOWS = [
@@ -304,7 +325,115 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
     deletionResultBad = false;
 
     connectedCallback() {
+        this.pickMode = readPick();
         this.readHubStatus();
+    }
+
+    renderedCallback() {
+        // build 67: the xml box is drawn again when step 1 shows; it gets the xml back (value={} isn't kept by LWC)
+        const area = this.template.querySelector('[data-xml-area]');
+        if (area && area.value !== this.manifestText) {
+            area.value = this.manifestText;
+        }
+    }
+
+    // ---------- build 67: pick changes from a package.xml ----------
+
+    pickMode = PICK_CHANGED;
+    manifestText = '';
+    manifestFileError;
+    /** What the xml found in the source org: { found: number, missing: [] }. */
+    manifestMatch;
+
+    /** Not in Add to a release (it starts at Select with the release's own components). */
+    get canPickXml() { return !this.isAppend; }
+    get pickXml() { return this.canPickXml && this.pickMode === PICK_XML; }
+    get pickCards() {
+        return [
+            { value: PICK_CHANGED, icon: 'utility:clock', label: 'Changed in ' + (this.sourceName || 'the org'), hint: 'What changed in a time window, by you or anyone' },
+            { value: PICK_XML, icon: 'utility:file', label: 'From package.xml', hint: 'Exactly the components a package.xml lists' }
+        ].map((c) => {
+            const on = (c.value === PICK_XML) === this.pickXml;
+            return { ...c, checked: on ? 'true' : 'false', cls: 'rr-pick-card' + (on ? ' rr-pick-on' : '') };
+        });
+    }
+    handlePick(event) {
+        this.pickMode = event.currentTarget.dataset.value;
+        savePick(this.pickMode);
+    }
+    get manifest() { return parseManifest(this.manifestText); }
+    get manifestReady() { return !this.manifestFileError && !this.manifest.error && this.manifest.entries > 0; }
+    get manifestLine() {
+        if (this.manifestFileError) {
+            return this.manifestFileError;
+        }
+        const m = this.manifest;
+        if (m.empty) {
+            return 'The xml says which components; they still come from ' + (this.sourceName || 'the org') + ' when you raise. * takes every one of a type.';
+        }
+        return m.error || manifestSummary(m) + ' · ready to find in ' + (this.sourceName || 'the org');
+    }
+    get manifestLineCls() {
+        if (this.manifestFileError || this.manifest.error) {
+            return 'rr-small rr-xml-line rr-xml-bad';
+        }
+        return 'rr-small rr-xml-line' + (this.manifest.empty ? ' rr-weak' : ' rr-xml-good');
+    }
+    handleManifest(event) {
+        this.manifestText = event.target.value;
+        this.manifestFileError = undefined;
+    }
+    /** Upload package.xml: the file's text goes in the box (nothing is sent until Next). */
+    handleManifestFile(event) {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) {
+            return;
+        }
+        if (file.size > MANIFEST_MAX) {
+            this.manifestFileError = file.name + ' is too large (over 1 MB).';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            this.manifestText = String(reader.result || '');
+            this.manifestFileError = undefined;
+        };
+        reader.onerror = () => {
+            this.manifestFileError = file.name + ' couldn\u2019t be read.';
+        };
+        reader.readAsText(file);
+    }
+    get scanLabel() { return this.pickXml ? 'Next: find these in ' + (this.sourceName || 'the org') : 'Next: find changes'; }
+    get manifestShown() { return this.pickXml && !!this.manifestMatch && !this.scanning; }
+    get manifestEntries() { return manifestSummary(this.manifest); }
+    get manifestFoundCount() { return this.manifestMatch ? this.manifestMatch.found : 0; }
+    get manifestMissing() { return this.manifestMatch ? this.manifestMatch.missing : []; }
+    get manifestMissingCount() { return this.manifestMissing.length; }
+    get hasManifestMissing() { return this.manifestMissingCount > 0; }
+
+    /**
+     * Lists only the xml's types in the source org (any time, anyone, through the Metadata API even where source
+     * tracking is on, since tracking holds only what changed) and keeps what the xml names; those come ticked.
+     */
+    async scanManifest(key) {
+        this.manifestMatch = undefined;
+        const manifest = this.manifest;
+        const types = await describeTypes({ orgId: this.orgId });
+        const folderTypes = new Set(types.folderTypes);
+        this.allTypes = [...types.types, ...types.folderTypes].sort();
+        const { listed, unknown } = typesToList(manifest, this.allTypes);
+        const parts = listingParts(listed.filter((t) => !folderTypes.has(t)), listed.filter((t) => folderTypes.has(t)));
+        this.scanTotal = Math.max(parts.length, 1);
+        const listedRows = await this.runParts(parts);
+        const match = matchManifest(manifest, listedRows, unknown);
+        this.changes = mergeChanges([], match.found);
+        this.selected = new Set(match.found.map((c) => c.key));
+        this.manifestMatch = { found: match.found.length, missing: match.missing };
+        this.tests = new Set(await this.findTests(match.found.filter((c) => c.type === 'ApexClass').map((c) => c.name)));
+        this.inactive = new Set(await this.findInactive(match.found.filter((c) => c.type === 'ApexTrigger').map((c) => c.name)));
+        this.cache[key] = { changes: this.changes, tests: this.tests, inactive: this.inactive, failures: this.scanFailures,
+            selected: this.selected, manifestMatch: this.manifestMatch };
     }
 
     /** The sources to raise from (on the hub only). */
@@ -580,11 +709,14 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
     handleBy(event) { this.changedBy = event.currentTarget.dataset.value; }
 
     get cantScan() {
+        if (this.pickXml) {
+            return !this.orgId || this.hasProblems || !this.manifestReady;
+        }
         return !this.orgId || this.hasProblems || (this.isSinceDate && !this.sinceDate) || this.sinceInFuture;
     }
 
     get sinceIso() {
-        if (this.windowChoice === 'any') {
+        if (this.windowChoice === 'any' || this.pickXml) {
             return null;
         }
         if (this.windowChoice === 'date') {
@@ -610,7 +742,10 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
 
     // ---------- scanning ----------
 
-    get cacheKey() { return this.orgId + '|' + this.windowChoice + '|' + (this.sinceDate || ''); }
+    get cacheKey() {
+        return this.pickXml ? this.orgId + '|xml|' + textKey(this.manifestText)
+            : this.orgId + '|' + this.windowChoice + '|' + (this.sinceDate || '');
+    }
 
     refresh() {
         this.scan(true);
@@ -623,6 +758,10 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
             this.tests = this.cache[key].tests;
             this.inactive = this.cache[key].inactive || new Set();
             this.scanFailures = this.cache[key].failures || [];
+            if (this.cache[key].manifestMatch) {
+                this.manifestMatch = this.cache[key].manifestMatch;
+                this.selected = new Set(this.cache[key].selected);
+            }
             return;
         }
         this.scanning = true;
@@ -634,6 +773,10 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
         this.scanDone = 0;
         const orgId = this.orgId;
         try {
+            if (this.pickXml) {
+                await this.scanManifest(key);
+                return;
+            }
             let found = [];
             if (this.sourceOrg && this.sourceOrg.Source_Tracking__c === 'Available') {
                 this.scanTotal = 1;
@@ -783,13 +926,14 @@ export default class RlyReleaseBuilder extends NavigationMixin(HubGate(Lightning
 
     get byMe() {
         const me = this.start ? this.start.hubUserName : null;
-        // Deletions found from the branch have no author in the org, so Changed by doesn't hide them.
-        return (c) => this.changedBy === 'anyone' || !me || c.modifiedBy === me || (c.deleted && !c.modifiedBy);
+        // Deletions found from the branch have no author in the org, so Changed by doesn't hide them. A package.xml
+        // decides by itself (build 67): Changed by doesn't apply.
+        return (c) => this.pickXml || this.changedBy === 'anyone' || !me || c.modifiedBy === me || (c.deleted && !c.modifiedBy);
     }
 
     get pool() {
         const mine = this.byMe;
-        return this.changes.filter((c) => mine(c) && (this.show === 'both' || (this.show === 'standard') === c.standard));
+        return this.changes.filter((c) => mine(c) && (this.pickXml || this.show === 'both' || (this.show === 'standard') === c.standard));
     }
 
     get typeNav() {
