@@ -1,5 +1,11 @@
 #!/usr/bin/env node
-// Release Relay pipeline files: version 37
+// Release Relay pipeline files: version 39
+// Version 39 (hub build 65): files edited on Review before raising. A new hub raise (mode hub) may carry
+//   .relay-inbox/<REQUEST_ID>-edits.json, {"files":[{path, content}]}, paths below SOURCE_PATH in source format. Each
+//   replaces the file the developer org gave, right after the components are unpacked (so the org's values still become
+//   {{relay:NAME}} placeholders and the target's lines are still kept). Only files of this release are replaced; any
+//   other path is skipped. raise.json: editedBeforeRaise [paths], editsSkipped [paths]. The upload file comes off with
+//   the request's others.
 // Version 34 (hub build 60): nothing silently lost in metadata XML (layouts, permission sets, picklist values, labels,
 //   value sets). A hub raise keeps items the target branch has that the developer org's file lacks (D40), unless the
 //   hub listed them in .relay-inbox/<REQUEST_ID>-keep.json {"removeOnPurpose":[{component, item}]}; raise.json gets
@@ -2789,21 +2795,69 @@ function testLevelFor(plan) {
 
 /** WAIT for every deploy command: the deploy and validate jobs' time limits leave room for it. */
 const DEPLOY_WAIT = '110';
+/** Version 39: the most files edited before raising that one raise applies (the hub sends 20 at most). */
+const RAISE_EDITS_MAX = 50;
 
 /**
  * Runs an sf project deploy command (--json) and turns its output into a result for Salesforce. The per-class
  * code coverage is attached as a hidden property (codeCoverage), for the coverage gate, and isn't written out.
  */
-function runDeploy(args, testLevel, tests, cwd) {
-    let raw;
+// Version 38 (D52): "deploy --wait" asks the org for the deploy's status about once a second for the whole deploy, which
+// can be hundreds of API calls a run (an org allows 15,000 a day on Developer Edition). The deploy starts with --async
+// instead and its status is read every RELAY_DEPLOY_POLL seconds (20 by default; 0 keeps --wait).
+const DEPLOY_POLL_SECONDS = Math.max(0, Number(env.RELAY_DEPLOY_POLL || 20) || 0);
+
+/** One sf call; its stdout (also when sf exits non-zero with JSON), or an { error } when there's none. */
+function sfOut(args, cwd) {
     try {
-        raw = execFileSync('sf', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024,
-            ...(cwd ? { cwd } : {}) });
+        return { raw: execFileSync('sf', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024,
+            ...(cwd ? { cwd } : {}) }) };
     } catch (e) {
-        raw = e.stdout ? String(e.stdout) : '';
-        if (!raw) {
-            return { ok: false, message: String(e.stderr || e.message).slice(0, 1500), testLevel };
+        return e.stdout ? { raw: String(e.stdout) } : { error: String(e.stderr || e.message).slice(0, 1500) };
+    }
+}
+
+/** Version 38: a "deploy start/quick --wait" run as --async plus a status read every DEPLOY_POLL_SECONDS. */
+function deployCalmly(args, cwd) {
+    const waitAt = args.indexOf('--wait');
+    if (!DEPLOY_POLL_SECONDS || waitAt < 0 || args[1] !== 'deploy' || !['start', 'quick'].includes(args[2])) {
+        return sfOut(args, cwd);
+    }
+    const minutes = Number(args[waitAt + 1]) || Number(DEPLOY_WAIT);
+    const started = sfOut([...args.slice(0, waitAt), ...args.slice(waitAt + 2), '--async'], cwd);
+    let id = '';
+    try {
+        id = (JSON.parse(started.raw || '{}').result || {}).id || '';
+    } catch {
+        id = '';
+    }
+    if (!id) {
+        return started; // it didn't start: its own answer says why
+    }
+    const org = args[args.indexOf('--target-org') + 1];
+    const deadline = Date.now() + minutes * 60 * 1000;
+    let last = started;
+    while (Date.now() < deadline) {
+        pauseSeconds(DEPLOY_POLL_SECONDS);
+        last = sfOut(['project', 'deploy', 'report', '--job-id', id, '--target-org', org, '--json'], cwd);
+        let r = {};
+        try {
+            r = JSON.parse(last.raw || '{}').result || {};
+        } catch {
+            r = {};
         }
+        if (r.done === true || ['Succeeded', 'SucceededPartial', 'Failed', 'Canceled'].includes(String(r.status || ''))) {
+            return last;
+        }
+    }
+    return { error: `The deploy (${id}) was still running after ${minutes} minutes.` };
+}
+
+function runDeploy(args, testLevel, tests, cwd) {
+    const answered = deployCalmly(args, cwd);
+    const raw = answered.raw;
+    if (!raw) {
+        return { ok: false, message: String(answered.error || 'The Salesforce CLI gave no answer.').slice(0, 1500), testLevel };
     }
     let out;
     try {
@@ -3049,6 +3103,8 @@ const providers = {
             const settling = ['checking', 'unchecked', 'preparing', 'approvals_syncing'];
             let mr = pr.raw || {};
             for (let i = 0; i < GITLAB_SETTLE_TRIES; i++) {
+                // Each read waits for the one before it on purpose: this is a poll, not parallel work.
+                // eslint-disable-next-line no-await-in-loop
                 const res = await http('GET', `${this.base()}/merge_requests/${pr.id}?with_merge_status_recheck=true`, this.headers());
                 mr = (res.ok && res.json) || mr;
                 const headOk = !expectHead || sameHead(String(mr.sha || ''), expectHead);
@@ -4226,6 +4282,7 @@ async function raiseFromHub() {
 
     const copied = [];
     zips.forEach((z) => unpackHubZip(z, components, deleted).forEach((f) => copied.push(f)));
+    const edits = applyRaiseEdits(path.join('.relay-inbox', requestId + '-edits.json'), copied); // version 39
     // The developer org's own values go into the branch as {{relay:NAME}} placeholders.
     const tokens = tokenizeFiles(copied.map((r) => path.join(sourcePath(), r)), sourceEnv);
     if (tokens.error) {
@@ -4242,7 +4299,8 @@ async function raiseFromHub() {
         raiseFailed(`${orgLabel()} already matches ${target} for these components. Nothing to commit.`, { deleted });
     }
     const counts = [copied.length ? `${copied.length} files` : '', deletions.length ? `${deletions.length} deletion(s)` : '',
-        access.rows ? `${access.rows} profile access row(s)` : ''].filter(Boolean).join(', ');
+        access.rows ? `${access.rows} profile access row(s)` : '', edits.edited.length ? `${edits.edited.length} edited before raising` : '']
+        .filter(Boolean).join(', ');
     git(['commit', '-q', '-m', title, '-m', `Release Relay ${requestId} from ${orgLabel()} (${counts || 'no files'})`]);
     try {
         // Version 28: a rebuilt branch replaces the one the hub made, only if nobody pushed to it since.
@@ -4265,13 +4323,47 @@ async function raiseFromHub() {
             + `validating and deploying delete them from ${targetEnv ? `the ${targetEnv} org` : `${target}'s org`} too (destructiveChangesPost).` : '',
         access.rows ? `### Profile access (only these entries of each profile)\n${access.lines.join('\n')}` : '',
         keptLines(keep),
+        edits.edited.length ? `### Edited in Release Relay before raising\n${edits.edited.map((f) => `- \`${f}\``).join('\n')}` : '',
         testsLine(),
         rebuilt ? `Starts where \`${target}\` and ${orgLabel()}'s branch meet (${rebuilt.base.slice(0, 7)}), so only the selected `
             + `components are in it${rebuilt.left.length ? `; ${rebuilt.left.length} other file(s) on ${orgLabel()}'s branch are left out` : ''}.` : '',
         'Every item was selected and reviewed in Release Relay. Approve it in Salesforce; Release Relay merges it.'
     ].filter(Boolean).join('\n\n');
     await openAndRecord(body, { sha, deleted, valuesTokenized, kept: keep.kept, removedOnPurpose: keep.removedOnPurpose, ...(access.rows ? { profileAccess: { profiles: access.profiles, rows: access.rows } } : {}),
+        ...(edits.edited.length || edits.skipped.length ? { editedBeforeRaise: edits.edited, editsSkipped: edits.skipped } : {}),
         ...(rebuilt ? { startedFrom: rebuilt.base, leftOut: rebuilt.left.slice(0, 1000), leftOutCount: rebuilt.left.length } : {}) });
+}
+
+/**
+ * Version 39 (hub build 65): files the developer edited on Review before raising (.relay-inbox/<REQUEST_ID>-edits.json,
+ * {"files":[{path, content}]}, paths below the source path). Each replaces the file the developer org gave. Only files
+ * this release brings are replaced (never a new file, never a path outside the source path); others are skipped.
+ * Returns { edited: [paths], skipped: [paths] }.
+ */
+function applyRaiseEdits(file, copied) {
+    const out = { edited: [], skipped: [] };
+    if (!fs.existsSync(file)) {
+        return out;
+    }
+    let parsed;
+    try {
+        parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (e) {
+        raiseFailed(`${file} isn't valid JSON: ${e.message}`);
+    }
+    const mine = new Set(copied.map((r) => String(r).replace(/\\/g, '/')));
+    const files = parsed && Array.isArray(parsed.files) ? parsed.files.slice(0, RAISE_EDITS_MAX) : [];
+    for (const f of files) {
+        const rel = String((f && f.path) || '').replace(/\\/g, '/');
+        const safe = rel && !rel.startsWith('/') && !rel.split('/').includes('..');
+        if (!safe || !mine.has(rel) || typeof f.content !== 'string') {
+            out.skipped.push(rel || '(no path)');
+            continue;
+        }
+        fs.writeFileSync(path.join(sourcePath(), rel), f.content);
+        out.edited.push(rel);
+    }
+    return out;
 }
 
 /** The parts of a big release the hub committed (.relay-inbox/<REQUEST_ID>-part-<k>.zip), in number order. */

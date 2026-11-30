@@ -53,6 +53,8 @@ public with sharing class RlyRaiseService {
         public List<RlyProfileAccessRules.ProfileRows> profileAccess;
         /** @description Lines the target branch has that the developer takes out on purpose (Review, build 60). */
         public List<RlyKeepRules.KeepItem> removeOnPurpose;
+        /** @description Files edited on Review before raising (build 65): their whole new text. */
+        public List<RlyRaiseEdits.Edit> edits;
     }
 
     /**
@@ -75,6 +77,7 @@ public with sharing class RlyRaiseService {
         List<RLY_Manual_Step__c> steps = RlyManualStepRules.fromInputs(withFlowSteps(req.manualSteps, flowChoices));
         List<RlyProfileAccessRules.ProfileRows> access = RlyProfileAccessRules.checked(req.profileAccess);
         List<RlyKeepRules.KeepItem> removals = RlyKeepRules.checked(req.removeOnPurpose, keysOf(added));
+        List<RlyRaiseEdits.Edit> edits = byType.isEmpty() ? new List<RlyRaiseEdits.Edit>() : RlyRaiseEdits.checked(req.edits);
 
         String retrieveId = byType.isEmpty() ? null : RlyRaiseParts.startFirst(route.source, byType); // callout before any DML; a big release in parts
 
@@ -88,6 +91,7 @@ public with sharing class RlyRaiseService {
         rel.Flow_Actions__c = RlyFlowChoices.toField(flowChoices);
         rel.Inactive_Triggers__c = RlyTestRule.inactiveField(added, null);
         withLines(rel, access, removals);
+        rel.Raise_Edits__c = RlyRaiseEdits.toField(edits);
         if (RlyRaiseRules.isManualOnly(req)) {
             RlyManualOnly.mark(rel); // no retrieve, branch or pipeline: its page's next read takes it to approval
         }
@@ -99,6 +103,10 @@ public with sharing class RlyRaiseService {
         RlyStepFileDrafts.linkDrafts(steps, req.manualSteps); // the New Release draft files, linked to the saved steps
         RlyReleaseLog.add(rel, 'Raised', 'Raised from ' + route.source.Name + ' into ' + route.target.Name + ': ' + contentWords(rel, deletions, steps))
             .inOrg(route.source.Id).byActor(UserInfo.getUserId(), RlyReleaseLog.VIA_SALESFORCE);
+        if (!edits.isEmpty()) {
+            RlyReleaseLog.add(rel, RlyFileEdit.EVENT, RlyRaiseEdits.logText(edits)).inOrg(route.source.Id)
+                .byActor(UserInfo.getUserId(), RlyReleaseLog.VIA_SALESFORCE);
+        }
         RlyReleaseLog.flush();
         return rel.Id;
     }

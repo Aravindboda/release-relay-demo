@@ -64,6 +64,38 @@ public abstract with sharing class RlyGit extends RlyGitCore {
     }
 
     /**
+     * @description Build 65: a branch as the provider lists it (Pipeline Monitor, Other branches).
+     */
+    public class BranchInfo {
+        /** @description Its name. */
+        public String name;
+        /** @description Its last commit. */
+        public String sha;
+        /** @description When its last commit was made, or null when the provider doesn't say. */
+        public Datetime committedOn;
+        /** @description Who made its last commit, or null. */
+        public String author;
+        /** @description Whether it's merged into the default branch (GitLab says), or null when unknown. */
+        public Boolean merged;
+        /** @description Link to the branch. */
+        public String url;
+    }
+
+    /**
+     * @description Build 65: an open pull or merge request.
+     */
+    public class OpenRequest {
+        /** @description Its number (GitLab: iid). */
+        public Integer prNumber;
+        /** @description Link to it. */
+        public String url;
+        /** @description The branch it merges from. */
+        public String source;
+        /** @description The branch it merges into. */
+        public String target;
+    }
+
+    /**
      * @description The provider for a Git connection.
      * @param c the Git connection
      * @return the provider, ready to call
@@ -176,6 +208,33 @@ public abstract with sharing class RlyGit extends RlyGitCore {
      */
     public virtual String openPullRequest(String head, String baseBranch, String message) {
         return (String) failUnsupported('Opening pull requests');
+    }
+
+    /**
+     * @description Build 65: the repository's branches, up to a number (Pipeline Monitor, Other branches).
+     * @param maxCount the most to list
+     * @return the branches, as the provider orders them
+     */
+    public virtual List<BranchInfo> listBranches(Integer maxCount) {
+        return (List<BranchInfo>) failUnsupported('Listing branches');
+    }
+
+    /**
+     * @description Build 65: fills in the last commit's time and author where listBranches couldn't (GitHub lists names
+     * only). A provider whose list already has them does nothing.
+     * @param branches the branches to fill in, at most a few dozen (one call each where needed)
+     */
+    public virtual void describeBranches(List<BranchInfo> branches) {
+        return;
+    }
+
+    /**
+     * @description Build 65: the open pull or merge requests, up to a number.
+     * @param maxCount the most to read
+     * @return the requests
+     */
+    public virtual List<OpenRequest> openRequests(Integer maxCount) {
+        return (List<OpenRequest>) failUnsupported('Reading pull requests');
     }
 
     protected GitException unsupported(String what) {

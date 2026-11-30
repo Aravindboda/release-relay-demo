@@ -5,6 +5,8 @@
  * Git from here.
  *   readBoard  the repository picker, the tiles, the route's lanes, the active branches and the first page of runs
  *   readOlder  the next page of older finished runs (Load older runs)
+ *   readOtherBranches  build 65: the repository's branches no release is behind (Other branches). The one method here
+ *              that calls Git, and only when someone presses Read.
  */
 public with sharing class RlyRunMonitorController {
 
@@ -20,6 +22,25 @@ public with sharing class RlyRunMonitorController {
         } catch (QueryException e) {
             throw new AuraHandledException('The pipeline runs couldn\'t be read: ' + e.getMessage());
         }
+    }
+
+    /**
+     * @description Build 65: the branches in a repository that weren't raised through Release Relay (Other branches).
+     * @param repository the repository picked (blank: the active connection's)
+     * @return the view; its error says why Git couldn't be read
+     */
+    @AuraEnabled
+    public static RlyOtherBranches.View readOtherBranches(String repository) {
+        RLY_Git_Connection__c conn = null;
+        for (RLY_Git_Connection__c c : RlyGitConnections.connections()) {
+            if (String.isNotBlank(repository) ? c.Repository__c == repository : c.Id == RlyGitConnections.activeId()) {
+                conn = c;
+            }
+        }
+        if (conn == null) {
+            throw new AuraHandledException('No Git connection for ' + (String.isBlank(repository) ? 'this hub' : repository) + '.');
+        }
+        return RlyOtherBranches.read(conn);
     }
 
     /**

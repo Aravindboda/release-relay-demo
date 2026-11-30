@@ -8,8 +8,24 @@ import { highlightParts, matchesSearch, searchTerm } from 'c/rlyListSearch';
 import { errorText, plural, dateTime as when } from 'c/rlyShared';
 
 
-/** A list shows its search box from this many rows (or while a search is typed). */
-const SEARCH_FROM = 7;
+/**
+ * Build 65: why a row matched a search when the match isn't in what the row shows (its release, title, person, reason or
+ * tests): the first ticket, else the first component, that holds the text. Empty when there's no search or it shows.
+ */
+function matchNote(r, term) {
+    if (!term || matchesSearch([r.name, r.title, r.raisedBy, r.hotfixReason, ...(r.tests || [])], term)) {
+        return '';
+    }
+    const ticket = (r.tickets || []).find((t) => matchesSearch([t], term));
+    if (ticket) {
+        return 'Ticket ' + ticket;
+    }
+    const component = (r.components || []).find((c) => matchesSearch([c], term));
+    return component ? 'Changes ' + component : '';
+}
+
+/** Build 65: a list shows its search box from this many rows, so even a short list can be searched. */
+const SEARCH_FROM = 1;
 
 const TIMING_LABEL = { Before_Deploy: 'Before deploy', After_Deploy: 'After deploy' };
 
@@ -253,7 +269,9 @@ export default class RlyPromote extends HubGate(LightningElement) {
         const manual = this.manualFor(chosen, s.nextName);
         const onlyManual = chosen.length > 0 && chosen.every((r) => r.manualOnly === true);
         const term = this.searches[s.stageId] || '';
-        const found = ready.filter((r) => matchesSearch([r.name, r.title, r.raisedBy, r.hotfixReason, ...(r.tests || [])], term));
+        // Build 65: tickets and component names are searched too.
+        const found = ready.filter((r) => matchesSearch([r.name, r.title, r.raisedBy, r.hotfixReason, ...(r.tests || []),
+            ...(r.tickets || []), ...(r.components || [])], term));
         const someManualOnly = !onlyManual && chosen.some((r) => r.manualOnly === true);
         return {
             key: 'st-' + s.stageId,
@@ -310,6 +328,7 @@ export default class RlyPromote extends HubGate(LightningElement) {
                     deployedText: when(r.deployedOn),
                     testsText: (r.tests || []).length ? r.tests.join(', ') : 'None',
                     deletesText: Number(r.deletionCount) ? 'Deletes ' + r.deletionCount : '',
+                    matchText: matchNote(r, term),
                     rowCls: this.rowCls(r, on, carry, blocks)
                 };
             }),

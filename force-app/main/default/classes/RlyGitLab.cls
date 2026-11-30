@@ -10,6 +10,9 @@ public with sharing class RlyGitLab extends RlyGit {
 
     private static final Pattern REPO = Pattern.compile('^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$');
     private static final String MERGE_REQUESTS = '/merge_requests';
+    /** @description Build 65: branches and merge requests are read 100 a page, at most three pages of branches. */
+    private static final Integer PAGE_SIZE = 100;
+    private static final Integer LIST_PAGES = 3;
 
     /**
      * @description The shape of a GitLab project path.
@@ -221,6 +224,66 @@ public with sharing class RlyGitLab extends RlyGit {
         pr.url = RlySyncParse.text(m.get('web_url'));
         pr.state = RlyGitLabRuns.mergeRequestState(RlySyncParse.text(m.get('state')));
         return pr;
+    }
+
+    /**
+     * @description Build 65: the project's branches (GET /repository/branches, 100 a page, at most three pages), with
+     * each one's last commit, its author and whether it's merged.
+     * @param maxCount the most to list
+     * @return the branches, by name
+     */
+    public override List<BranchInfo> listBranches(Integer maxCount) {
+        List<BranchInfo> out = new List<BranchInfo>();
+        for (Integer page = 1; page <= LIST_PAGES && out.size() < maxCount; page++) {
+            HttpResponse res = send('GET', p('/repository/branches?per_page=' + PAGE_SIZE + '&page=' + page), null);
+            assertOk(res, 'Listing branches');
+            List<Object> rows = (List<Object>) parse(res);
+            for (Object o : rows) {
+                if (out.size() >= maxCount) {
+                    break;
+                }
+                out.add(branchOf((Map<String, Object>) o));
+            }
+            if (rows.size() < PAGE_SIZE) {
+                break;
+            }
+        }
+        return out;
+    }
+
+    private static BranchInfo branchOf(Map<String, Object> m) {
+        Map<String, Object> commit = m.get('commit') instanceof Map<String, Object> ? (Map<String, Object>) m.get('commit')
+            : new Map<String, Object>();
+        BranchInfo b = new BranchInfo();
+        b.name = RlySyncParse.text(m.get('name'));
+        b.url = RlySyncParse.text(m.get('web_url'));
+        b.merged = m.get('merged') == true;
+        b.sha = RlySyncParse.text(commit.get('id'));
+        b.author = RlySyncParse.text(commit.get('author_name'));
+        b.committedOn = RlyRunTime.toTime(commit.get('committed_date'));
+        return b;
+    }
+
+    /**
+     * @description Build 65: the open merge requests (GET /merge_requests?state=opened, newest first, one page).
+     * @param maxCount the most to read (100 at most)
+     * @return the requests
+     */
+    public override List<OpenRequest> openRequests(Integer maxCount) {
+        HttpResponse res = send('GET', p(MERGE_REQUESTS + '?state=opened&order_by=updated_at&sort=desc&per_page='
+            + Math.min(maxCount, PAGE_SIZE)), null);
+        assertOk(res, 'Reading merge requests');
+        List<OpenRequest> out = new List<OpenRequest>();
+        for (Object o : (List<Object>) parse(res)) {
+            Map<String, Object> m = (Map<String, Object>) o;
+            OpenRequest r = new OpenRequest();
+            r.prNumber = RlySyncParse.toInt(m.get('iid'));
+            r.url = RlySyncParse.text(m.get('web_url'));
+            r.source = RlySyncParse.text(m.get('source_branch'));
+            r.target = RlySyncParse.text(m.get('target_branch'));
+            out.add(r);
+        }
+        return out;
     }
 
     /**
