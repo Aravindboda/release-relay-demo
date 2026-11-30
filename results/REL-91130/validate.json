@@ -1,0 +1,35 @@
+{
+ "request": "REL-91130",
+ "step": "validate",
+ "status": "Passed",
+ "changed": 2,
+ "deleted": [],
+ "mergedWith": "ca41e9758274fcb94c1b0fcb0c7ac47c48a583cc",
+ "validatedTree": "998577147a760a9adef1590caf36188d113833d8",
+ "environment": "sit",
+ "ok": true,
+ "testLevel": "NoTestRun",
+ "deployId": "0AfgL00000fy11fSAA",
+ "testsRun": 0,
+ "tests": [],
+ "coverageWarnings": [],
+ "componentErrors": [],
+ "testFailures": [],
+ "message": "",
+ "gates": {
+  "file": ".relay/gates.json",
+  "passed": true,
+  "failures": []
+ },
+ "orgDrift": [],
+ "runUrl": "https://github.com/Aravindboda/release-relay-demo/actions/runs/46535547136",
+ "finishedAt": "2026-11-30T23:20:38.710Z",
+ "excluded": [],
+ "selfUpdate": true,
+ "values": {
+  "replaced": 0,
+  "files": [],
+  "hash": ""
+ },
+ "headSha": "2caa3f5de0417e15d1e92a12d81ff6746a459a26"
+}
